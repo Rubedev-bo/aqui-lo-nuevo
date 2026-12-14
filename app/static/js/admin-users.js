@@ -14,20 +14,93 @@ function roleBadge(role) {
   return makeElement("span", "rf-role-pill", role);
 }
 
+
+function makeActionButton({ className, iconClass, label, ariaLabel, datasetAttr, datasetValue, disabled = false }) {
+  const btn = makeElement("button", `btn btn-sm ${className} d-inline-flex align-items-center justify-content-center gap-1 text-nowrap`);
+  btn.type = "button";
+  btn.disabled = disabled;
+  btn.dataset[datasetAttr] = String(datasetValue);
+  btn.setAttribute("aria-label", ariaLabel);
+
+  const icon = makeElement("i", `bi ${iconClass}`);
+  icon.setAttribute("aria-hidden", "true");
+
+  btn.append(icon, makeElement("span", "", label));
+  return btn;
+}
+
 function userActions(user) {
-  const actions = makeElement("div", "rf-mobile-card-actions");
-  const edit = makeElement("button", "btn btn-sm btn-outline-primary", "Editar");
-  edit.type = "button";
-  edit.dataset.editUser = String(user.id);
-  edit.setAttribute("aria-label", `Editar usuario ${user.nombre}`);
-  const disable = makeElement("button", "btn btn-sm btn-outline-danger", user.activo ? "Desactivar" : "Inactivo");
-  disable.type = "button";
-  disable.disabled = !user.activo;
-  disable.dataset.disableUser = String(user.id);
-  disable.setAttribute("aria-label", `Desactivar usuario ${user.nombre}`);
+  const actions = makeElement("div", "rf-actions");
+
+  const edit = makeActionButton({
+    className: "btn-outline-primary",
+    iconClass: "bi-pencil",
+    label: "Editar",
+    ariaLabel: `Editar usuario ${user.nombre}`,
+    datasetAttr: "editUser",
+    datasetValue: user.id,
+  });
+
+  const disableLabel = user.activo ? "Desactivar" : "Inactivo";
+  const disable = makeActionButton({
+    className: "btn-outline-danger",
+    iconClass: user.activo ? "bi-person-x" : "bi-slash-circle",
+    label: disableLabel,
+    ariaLabel: `${disableLabel} usuario ${user.nombre}`,
+    datasetAttr: "disableUser",
+    datasetValue: user.id,
+    disabled: !user.activo,
+  });
+
   actions.append(edit, disable);
   return actions;
 }
+
+
+
+
+// function icon(className) {
+//   const i = makeElement("i", `bi ${className} me-1`);
+//   i.setAttribute("aria-hidden", "true");
+//   return i;
+// }
+
+// function userActions(user) {
+//   const actions = makeElement("div", "rf-mobile-card-actions d-inline-flex gap-1");
+
+//   const edit = makeElement("button", "btn btn-sm btn-outline-primary");
+//   edit.type = "button";
+//   edit.dataset.editUser = String(user.id);
+//   edit.setAttribute("aria-label", `Editar usuario ${user.nombre}`);
+//   edit.append(icon("bi-pencil"), "Editar");
+
+//   const disableText = user.activo ? "Desactivar" : "Inactivo";
+//   const disableIcon = user.activo ? "bi-person-x" : "bi-slash-circle";
+//   const disable = makeElement("button", "btn btn-sm btn-outline-danger");
+//   disable.type = "button";
+//   disable.disabled = !user.activo;
+//   disable.dataset.disableUser = String(user.id);
+//   disable.setAttribute("aria-label", `${disableText} usuario ${user.nombre}`);
+//   disable.append(icon(disableIcon), disableText);
+
+//   actions.append(edit, disable);
+//   return actions;
+// }
+
+// function userActions(user) {
+//   const actions = makeElement("div", "rf-mobile-card-actions");
+//   const edit = makeElement("button", "btn btn-sm btn-outline-primary", "Editar");
+//   edit.type = "button";
+//   edit.dataset.editUser = String(user.id);
+//   edit.setAttribute("aria-label", `Editar usuario ${user.nombre}`);
+//   const disable = makeElement("button", "btn btn-sm btn-outline-danger", user.activo ? "Desactivar" : "Inactivo");
+//   disable.type = "button";
+//   disable.disabled = !user.activo;
+//   disable.dataset.disableUser = String(user.id);
+//   disable.setAttribute("aria-label", `Desactivar usuario ${user.nombre}`);
+//   actions.append(edit, disable);
+//   return actions;
+// }
 
 function makeCard(user) {
   const card = makeElement("article", "rf-card rf-mobile-card");
@@ -53,10 +126,18 @@ function makeRow(user) {
   const statusCell = makeCell("");
   statusCell.append(makeElement("span", `rf-badge-semaforo ${user.activo ? "rf-semaforo--ok" : "rf-semaforo--danger"}`, user.activo ? "Activo" : "Inactivo"));
   row.append(statusCell);
-  const actions = makeCell("", "text-end");
-  const buttons = userActions(user);
-  actions.append(...buttons.children);
-  row.append(actions);
+  // const actionsCell = makeCell("", "text-end text-nowrap");
+  // actionsCell.append(userActions(user));
+  // row.append(actionsCell);
+  // // const actions = makeCell("", "text-end");
+  // const buttons = userActions(user);
+  // actions.append(...buttons.children);
+  // row.append(actions);
+
+
+  const actionsCell = makeCell("", "text-end text-nowrap");
+  actionsCell.append(userActions(user));
+  row.append(actionsCell);
   return row;
 }
 

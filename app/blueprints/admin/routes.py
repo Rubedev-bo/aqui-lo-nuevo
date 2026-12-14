@@ -1,4 +1,11 @@
-from flask import Blueprint, g, jsonify, render_template, request
+import io
+import math
+from zipfile import BadZipFile
+
+import requests
+from flask import Blueprint, current_app, g, jsonify, render_template, request
+from openpyxl import load_workbook
+from openpyxl.utils.exceptions import InvalidFileException
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
@@ -229,6 +236,98 @@ def crear_paquete():
     return jsonify({"id": package.id}), 201
 
 
+@bp.post("/paquetes/importar")
+@roles_required("Administrador")
+def importar_paquetes():
+    upload = request.files.get("archivo")
+    if upload is None or not upload.filename or not upload.filename.lower().endswith(".xlsx"):
+        return jsonify({"error": "Adjunta un archivo .xlsx en el campo archivo"}), 400
+    content = upload.stream.read(current_app.config["MAX_CONTENT_LENGTH"] + 1)
+    if len(content) > current_app.config["MAX_CONTENT_LENGTH"]:
+        return jsonify({"error": "El archivo supera el límite de 5 MB"}), 413
+    try:
+        workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    except (InvalidFileException, BadZipFile, ValueError, OSError) as exc:
+        return jsonify({"error": f"No se pudo leer el Excel: {exc}"}), 400
+    sheet = workbook.active
+    headers = [
+        str(value).strip().lower() if value is not None else ""
+        for value in next(sheet.iter_rows(min_row=1, max_row=1, values_only=True), ())
+    ]
+    required_headers = {
+        "nombre",
+        "destino_latitud",
+        "destino_longitud",
+        "distancia_estimada_km",
+        "viatico_diario",
+        "dias",
+    }
+    if not required_headers.issubset(headers):
+        workbook.close()
+        missing_headers = ", ".join(sorted(required_headers - set(headers)))
+        return jsonify(
+            {"error": f"Faltan columnas requeridas: {missing_headers}"}
+        ), 400
+    index = {name: headers.index(name) for name in required_headers}
+    packages = []
+    errors = []
+    for row_number, values in enumerate(
+        sheet.iter_rows(min_row=2, values_only=True),
+        start=2,
+    ):
+        if not any(value is not None for value in values):
+            continue
+        try:
+            row = {name: values[position] for name, position in index.items()}
+            name = str(row["nombre"]).strip()
+            latitude = float(row["destino_latitud"])
+            longitude = float(row["destino_longitud"])
+            distance = float(row["distancia_estimada_km"])
+            per_diem = float(row["viatico_diario"])
+            days = int(row["dias"])
+            if (
+                not name
+                or len(name) > 150
+                or not -90 <= latitude <= 90
+                or not -180 <= longitude <= 180
+                or not all(
+                    math.isfinite(number) and number >= 0
+                    for number in (distance, per_diem)
+                )
+                or days < 1
+            ):
+                raise ValueError("Nombre, coordenadas, distancia, viático o días fuera de rango")
+            packages.append(
+                PaqueteTuristico(
+                    empresa_id=g.empresa_id,
+                    nombre=name,
+                    destino_latitud=latitude,
+                    destino_longitud=longitude,
+                    distancia_estimada_km=distance,
+                    viatico_diario=per_diem,
+                    dias=days,
+                )
+            )
+        except (TypeError, ValueError, IndexError) as exc:
+            errors.append({"fila": row_number, "error": str(exc)})
+            if len(errors) >= 50:
+                break
+    workbook.close()
+    if errors:
+        return jsonify({"error": "El archivo contiene filas inválidas", "filas": errors}), 422
+    if not packages:
+        return jsonify({"error": "El archivo no contiene paquetes para importar"}), 400
+    db.session.add_all(packages)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(
+            {"error": "No se pudo importar el catálogo; verifica duplicados e integridad"}
+        ), 409
+    return jsonify({"importados": len(packages)}), 201
+
+
 @bp.patch("/paquetes/<int:paquete_id>")
 @roles_required("Administrador")
 def actualizar_paquete(paquete_id):
@@ -312,6 +411,63 @@ def eliminar_parametro(clave):
     return "", 204
 
 
+@bp.get("/geo/reverse")
+@roles_required("Administrador")
+def geocodificar_direccion_inversa():
+    try:
+        latitude = float(request.args.get("lat", ""))
+        longitude = float(request.args.get("lon", ""))
+    except ValueError:
+        return jsonify({"error": "lat y lon deben ser coordenadas numéricas"}), 400
+    if (
+        not math.isfinite(latitude)
+        or not math.isfinite(longitude)
+        or not -90 <= latitude <= 90
+        or not -180 <= longitude <= 180
+    ):
+        return jsonify({"error": "Coordenadas fuera de rango"}), 400
+
+    try:
+        response = requests.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            params={
+                "format": "jsonv2",
+                "lat": latitude,
+                "lon": longitude,
+                "addressdetails": "1",
+            },
+            headers={
+                "Accept": "application/json",
+                "Accept-Language": "es",
+                "User-Agent": current_app.config["NOMINATIM_USER_AGENT"],
+            },
+            timeout=5,
+        )
+        response.raise_for_status()
+        payload = response.json()
+    except requests.Timeout:
+        current_app.logger.warning("Nominatim agotó el tiempo para geocodificación inversa")
+        return jsonify({"error": "El servicio de direcciones tardó demasiado"}), 504
+    except (requests.RequestException, ValueError):
+        current_app.logger.warning(
+            "Nominatim no pudo resolver la geocodificación inversa", exc_info=True
+        )
+        return jsonify({"error": "No se pudo consultar el servicio de direcciones"}), 502
+
+    if not isinstance(payload, dict):
+        current_app.logger.warning("Nominatim devolvió una respuesta inesperada")
+        return jsonify({"error": "Respuesta inválida del servicio de direcciones"}), 502
+    provider_error = payload.get("error")
+    if isinstance(provider_error, str) and provider_error.lower() == "unable to geocode":
+        return jsonify({"direccion": ""})
+
+    address = payload.get("display_name")
+    if not isinstance(address, str):
+        current_app.logger.warning("Nominatim respondió sin una dirección")
+        return jsonify({"error": "Respuesta inválida del servicio de direcciones"}), 502
+    return jsonify({"direccion": address.strip()[:250]})
+
+
 @bp.put("/empresa/base")
 @roles_required("Administrador")
 def actualizar_base_empresa():
@@ -326,6 +482,13 @@ def actualizar_base_empresa():
     company = Empresa.query.filter_by(id=g.empresa_id).first_or_404()
     company.base_latitud = latitude
     company.base_longitud = longitude
+    if "nombre_base_agencia" in data:
+        if (
+            not isinstance(data["nombre_base_agencia"], str)
+            or len(data["nombre_base_agencia"].strip()) > 100
+        ):
+            return jsonify({"error": "nombre_base_agencia debe tener hasta 100 caracteres"}), 400
+        company.nombre_base_agencia = data["nombre_base_agencia"].strip() or None
     if "direccion_base_agencia" in data:
         if not isinstance(data["direccion_base_agencia"], str):
             return jsonify({"error": "direccion_base_agencia debe ser texto"}), 400
@@ -334,6 +497,7 @@ def actualizar_base_empresa():
     return jsonify(
         {
             "empresa_id": company.id,
+            "nombre_base_agencia": company.nombre_base_agencia,
             "direccion_base_agencia": company.direccion_base_agencia,
             "latitud": float(company.base_latitud),
             "longitud": float(company.base_longitud),
@@ -348,9 +512,17 @@ def obtener_base_empresa():
     return jsonify(
         {
             "empresa_id": company.id,
+            "nombre_base_agencia": company.nombre_base_agencia,
             "direccion_base_agencia": company.direccion_base_agencia,
             "latitud": float(company.base_latitud) if company.base_latitud is not None else None,
             "longitud": float(company.base_longitud) if company.base_longitud is not None else None,
+            "zona_recojo": {
+                "limites_aproximados_no_oficiales": True,
+                "lat_min": current_app.config["PICKUP_GEOFENCE_BOUNDS"][0],
+                "lat_max": current_app.config["PICKUP_GEOFENCE_BOUNDS"][1],
+                "lng_min": current_app.config["PICKUP_GEOFENCE_BOUNDS"][2],
+                "lng_max": current_app.config["PICKUP_GEOFENCE_BOUNDS"][3],
+            },
         }
     )
 

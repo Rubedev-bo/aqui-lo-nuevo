@@ -24,8 +24,14 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://rutafacil_app:${APP_DB_PASSWORD:-CAMBIE_ESTA_CLAVE}@db:5432/rutafacil
       OSRM_URL: ${DOCKER_OSRM_URL:-http://host.docker.internal:5001}
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-RutaFacil/1.0}
       SECRET_KEY: ${SECRET_KEY:-local-development-flask-secret-change-before-deploy}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-jwt-secret-change-before-deploy}
+      PICKUP_LAT_MIN: ${PICKUP_LAT_MIN:--16.65}
+      PICKUP_LAT_MAX: ${PICKUP_LAT_MAX:--16.35}
+      PICKUP_LNG_MIN: ${PICKUP_LNG_MIN:--68.30}
+      PICKUP_LNG_MAX: ${PICKUP_LNG_MAX:--68.00}
+      PICKUP_GEOFENCE_WARNING_DEGREES: ${PICKUP_GEOFENCE_WARNING_DEGREES:-0.01}
     ports:
       - "5000:5000"
     depends_on:

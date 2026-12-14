@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Planificar rutas · RutaFácil{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/route-planner.css') }}">
+{% endblock %}
+{% block content %}
+  <div class="rf-page-heading">
+    <div>
+      <p class="rf-eyebrow rf-eyebrow--blue">OPERACIONES</p>
+      <h1>Planificar rutas</h1>
+      <p class="rf-text-muted">Calcula recorridos con OSRM sobre la red vial de OpenStreetMap.</p>
+    </div>
+  </div>
+
+  <section class="rf-card rf-route-controls" aria-label="Controles del planificador">
+    <div class="rf-route-mode">
+      <label class="form-label" for="route-mode">Modo de cálculo</label>
+      <select class="form-select" id="route-mode">
+        <option value="tramos">Dos tramos (Base → Hotel → Destino)</option>
+        <option value="paradas">Paradas múltiples (N puntos)</option>
+      </select>
+    </div>
+    <p class="rf-text-muted rf-route-help" data-route-help>
+      Haz clic en el mapa para marcar, en orden, la base, el hotel y el destino.
+    </p>
+    <div class="rf-route-actions">
+      <button class="btn btn-outline-primary" type="button" data-route-location>
+        <i class="bi bi-crosshair" aria-hidden="true"></i> Mi ubicación
+      </button>
+      <button class="btn btn-outline-secondary" type="button" data-route-clear>Limpiar puntos</button>
+      <button class="btn btn-primary" type="button" data-route-calculate disabled>Calcular ruta</button>
+    </div>
+  </section>
+
+  <div class="alert alert-info mt-3" role="status" data-route-status>
+    Selecciona un modo y agrega los puntos en el orden que debe seguir el vehículo.
+  </div>
+
+  <div class="rf-route-layout">
+    <section class="rf-card rf-route-map-card" aria-label="Mapa para marcar puntos">
+      <div id="route-map" class="rf-route-map" role="application" aria-label="Mapa interactivo de rutas"></div>
+      <p class="rf-map-attribution">Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</p>
+    </section>
+    <aside class="rf-card rf-route-stops" aria-label="Puntos de la ruta">
+      <h2>Puntos del recorrido</h2>
+      <p class="rf-text-muted" data-route-point-count>0 puntos</p>
+      <ol class="rf-route-point-list" data-route-points></ol>
+      <div class="rf-route-summary" data-route-summary hidden>
+        <h3>Resultado</h3>
+        <p><strong data-route-distance>—</strong><span>Distancia total</span></p>
+        <p><strong data-route-duration>—</strong><span>Duración estimada</span></p>
+        <div data-route-legs></div>
+      </div>
+    </aside>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='js/route-planner.js') }}"></script>
+{% endblock %}

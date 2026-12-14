@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   <link rel="stylesheet"
     href="{{ url_for('static', filename='vendor/bootstrap/bootstrap-icons/font/bootstrap-icons.min.css') }}">
-  <link rel="stylesheet" href="{{url_for('static', filename='css/animaciones_propias.css')}}">
   {% block extra_head %}{% endblock %}
 </head>
 
@@ -52,7 +51,7 @@
 
   <div class="rf-layout">
     <aside class="rf-sidebar" aria-label="Navegación principal">
-      <p class="rf-nav-caption">MENÚ PRINCIPAL</p>
+      <p class="rf-nav-caption"> <i class="bi bi-card-list" aria-label="true"></i> MENÚ PRINCIPAL</p>
       {% if 'Administrador' in web_roles %}
       <a class="rf-nav-link {{ 'is-active' if active_page == 'dashboard' else '' }}"
         href="{{ url_for('admin_pages.dashboard') }}"><i class="bi bi-journal-bookmark-fill" aria-hidden="true"></i>
@@ -65,6 +64,15 @@
         Parámetros</a>
       {% endif %}
       {% if 'Administrador' in web_roles or 'Operador' in web_roles %}
+      <a class="rf-nav-link {{ 'is-active' if active_page == 'routes' else '' }}"
+        href="{{ url_for('operaciones_pages.rutas_page') }}"><i class="bi bi-map" aria-hidden="true"></i>
+        Planificar rutas</a>
+      <a class="rf-nav-link {{ 'is-active' if active_page == 'requests' else '' }}"
+        href="{{ url_for('operaciones_pages.solicitudes_page') }}"><i class="bi bi-calendar-plus" aria-hidden="true"></i>
+        Solicitudes</a>
+      <a class="rf-nav-link {{ 'is-active' if active_page == 'reports' else '' }}"
+        href="{{ url_for('reportes_pages.reportes_page') }}"><i class="bi bi-graph-up" aria-hidden="true"></i>
+        Reportes y control</a>
       <a class="rf-nav-link {{ 'is-active' if active_page == 'vehicles' else '' }}"
         href="{{ url_for('flota_pages.vehiculos_page') }}"><i class="bi bi-bus-front" aria-hidden="true"></i>
         Vehículos</a>
@@ -76,7 +84,7 @@
         Vencimientos</a>
       {% endif %}
       {% if 'Chofer' in web_roles %}
-      <a class="rf-nav-link" href="/"><span aria-hidden="true">⌂</span> Portal del chofer</a>
+      <a class="rf-nav-link" href="{{ url_for('static', filename='index.html') }}"><span aria-hidden="true">⌂</span> Portal del chofer</a>
       {% endif %}
       <div class="rf-sidebar-footer">
         <!-- <span class="rf-online-dot" aria-hidden="true"></span> -->
@@ -114,6 +122,15 @@
         class="bi bi-person-fill" aria-hidden="true"></i><small>Usuarios</small></a>
     {% endif %}
     {% if 'Administrador' in web_roles or 'Operador' in web_roles %}
+    <a class="{{ 'is-active' if active_page == 'routes' else '' }}"
+      href="{{ url_for('operaciones_pages.rutas_page') }}"><i class="bi bi-map"
+        aria-hidden="true"></i><small>Rutas</small></a>
+    <a class="{{ 'is-active' if active_page == 'requests' else '' }}"
+      href="{{ url_for('operaciones_pages.solicitudes_page') }}"><i class="bi bi-calendar-plus"
+        aria-hidden="true"></i><small>Solicitudes</small></a>
+    <a class="{{ 'is-active' if active_page == 'reports' else '' }}"
+      href="{{ url_for('reportes_pages.reportes_page') }}"><i class="bi bi-graph-up"
+        aria-hidden="true"></i><small>Datos</small></a>
     <a class="{{ 'is-active' if active_page == 'vehicles' else '' }}"
       href="{{ url_for('flota_pages.vehiculos_page') }}"><i class="bi bi-bus-front"
         aria-hidden="true"></i><small>Vehículos</small></a>

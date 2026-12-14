@@ -12,7 +12,6 @@ venv/
 .coverage.*
 htmlcov/
 instance/
-migrations/
 dist/
 build/
 node_modules/

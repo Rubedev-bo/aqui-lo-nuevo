@@ -1,0 +1,17 @@
+.rf-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+/* En tarjetas móviles: que ocupen el ancho disponible de forma pareja */
+.rf-mobile-card .rf-actions {
+    display: flex;
+    width: 100%;
+    margin-top: 0.75rem;
+}
+
+.rf-mobile-card .rf-actions .btn {
+    flex: 1 1 0;
+}

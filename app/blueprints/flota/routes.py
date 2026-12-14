@@ -18,6 +18,7 @@ bp = Blueprint("flota", __name__)
 pages_bp = Blueprint("flota_pages", __name__, template_folder="templates")
 VEHICLE_FIELDS = {
     "placa",
+    "marca",
     "tipo",
     "capacidad",
     "rendimiento_km_l",
@@ -39,6 +40,7 @@ def _vehicle_payload(vehicle):
     return {
         "id": vehicle.id,
         "placa": vehicle.placa,
+        "marca": vehicle.marca,
         "tipo": vehicle.tipo,
         "capacidad": vehicle.capacidad,
         "rendimiento_km_l": float(vehicle.rendimiento_km_l),
@@ -72,12 +74,18 @@ def listar_vehiculos():
 @roles_required("Administrador")
 def crear_vehiculo():
     data = request.get_json(silent=True) or {}
-    required = ("placa", "tipo", "capacidad", "rendimiento_km_l")
     if not all(
-        isinstance(data.get(key), str if key in {"placa", "tipo"} else (int, float))
-        for key in required
+        isinstance(data.get(key), str) and data[key].strip()
+        for key in ("placa", "marca", "tipo")
+    ) or not all(
+        isinstance(data.get(key), (int, float)) and not isinstance(data[key], bool)
+        for key in ("capacidad", "rendimiento_km_l")
     ):
-        return jsonify({"error": "placa, tipo, capacidad y rendimiento_km_l son requeridos"}), 400
+        return jsonify(
+            {"error": "placa, marca, tipo, capacidad y rendimiento_km_l son requeridos"}
+        ), 400
+    if not data["marca"].strip() or len(data["marca"].strip()) > 50:
+        return jsonify({"error": "marca es requerida y debe tener hasta 50 caracteres"}), 400
     try:
         capacity = int(data["capacidad"])
         consumption = float(data["rendimiento_km_l"])
@@ -87,6 +95,9 @@ def crear_vehiculo():
         return jsonify({"error": "Capacidad, rendimiento o coordenadas inválidas"}), 400
     if capacity < 1 or consumption <= 0:
         return jsonify({"error": "Capacidad y rendimiento deben ser mayores a cero"}), 400
+    brand = data.get("marca", "")
+    if not isinstance(brand, str) or len(brand.strip()) > 50:
+        return jsonify({"error": "marca debe tener hasta 50 caracteres"}), 400
     if (latitude is None) != (longitude is None):
         return jsonify({"error": "Debe proporcionar ambas coordenadas base"}), 400
     if (
@@ -98,6 +109,7 @@ def crear_vehiculo():
     vehicle = Vehiculo(
         empresa_id=g.empresa_id,
         placa=data["placa"].strip().upper(),
+        marca=brand.strip() or None,
         tipo=data["tipo"].strip(),
         capacidad=capacity,
         rendimiento_km_l=consumption,
@@ -138,6 +150,14 @@ def actualizar_vehiculo(vehiculo_id):
         if not isinstance(data["tipo"], str) or not data["tipo"].strip():
             return jsonify({"error": "tipo debe ser texto no vacío"}), 400
         vehicle.tipo = data["tipo"].strip()
+    if "marca" in data:
+        if (
+            not isinstance(data["marca"], str)
+            or not data["marca"].strip()
+            or len(data["marca"].strip()) > 50
+        ):
+            return jsonify({"error": "marca es requerida y debe tener hasta 50 caracteres"}), 400
+        vehicle.marca = data["marca"].strip()
     for key in ("capacidad", "rendimiento_km_l"):
         if key in data:
             try:

@@ -46,7 +46,7 @@ function actionButton(label, action, id, style = "outline-primary") {
 }
 
 function matchesSearch(vehicle, search, filter) {
-  const text = `${vehicle.placa} ${vehicle.tipo}`.toLowerCase();
+  const text = `${vehicle.placa} ${vehicle.marca || ""} ${vehicle.tipo}`.toLowerCase();
   const status = vehicleStatus(vehicle);
   const statusMatches = !filter
     || (filter === "operativo" && vehicle.operativo && status.tone === "ok")
@@ -75,7 +75,10 @@ function makeVehicleCard(vehicle) {
   const plate = makeElement("h2", "rf-mobile-card-title");
   const plateBadge = makeElement("span", "rf-badge-placa", vehicle.placa);
   plate.append(plateBadge);
-  titleWrap.append(plate, makeElement("p", "rf-text-muted mb-0 mt-2", vehicle.tipo));
+  titleWrap.append(
+    plate,
+    makeElement("p", "rf-text-muted mb-0 mt-2", [vehicle.marca, vehicle.tipo].filter(Boolean).join(" · ")),
+  );
   head.append(titleWrap, statusBadge(vehicle));
   const meta = makeElement("div", "rf-mobile-card-meta");
   for (const [label, value] of [
@@ -100,7 +103,11 @@ function makeVehicleRow(vehicle) {
   const row = document.createElement("tr");
   const plateCell = makeCell("");
   const plate = makeElement("span", "rf-badge-placa", vehicle.placa);
-  const type = makeElement("small", "d-block text-body-secondary mt-1", vehicle.tipo);
+  const type = makeElement(
+    "small",
+    "d-block text-body-secondary mt-1",
+    [vehicle.marca, vehicle.tipo].filter(Boolean).join(" · "),
+  );
   plateCell.append(plate, type);
   row.append(
     plateCell,
@@ -215,6 +222,7 @@ function formPayload() {
   const values = new FormData(form);
   const payload = {
     placa: values.get("placa").trim().toUpperCase(),
+    marca: values.get("marca").trim(),
     tipo: values.get("tipo").trim(),
     capacidad: Number(values.get("capacidad")),
     rendimiento_km_l: Number(values.get("rendimiento_km_l")),
@@ -230,6 +238,7 @@ function formPayload() {
 function openForEdit(vehicle) {
   form.elements.id.value = vehicle.id;
   form.elements.placa.value = vehicle.placa;
+  form.elements.marca.value = vehicle.marca || "";
   form.elements.tipo.value = vehicle.tipo;
   form.elements.capacidad.value = vehicle.capacidad;
   form.elements.rendimiento_km_l.value = vehicle.rendimiento_km_l;

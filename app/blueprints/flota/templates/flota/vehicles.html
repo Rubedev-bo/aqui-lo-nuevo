@@ -17,7 +17,7 @@
     <div class="rf-search-wrap">
       <label class="visually-hidden" for="vehicle-search">Buscar vehículo</label>
       <span aria-hidden="true">⌕</span>
-      <input id="vehicle-search" class="form-control" type="search" placeholder="Buscar por placa o tipo" autocomplete="off">
+      <input id="vehicle-search" class="form-control" type="search" placeholder="Buscar por placa, marca o tipo" autocomplete="off">
     </div>
     <label class="visually-hidden" for="vehicle-status-filter">Filtrar por estado</label>
     <select id="vehicle-status-filter" class="form-select rf-filter-select">
@@ -68,6 +68,7 @@
               <input type="hidden" name="id">
               <div class="row g-3">
                 <div class="col-12 col-md-6"><label class="form-label" for="vehicle-plate">Placa</label><input id="vehicle-plate" name="placa" class="form-control rf-badge-placa" maxlength="20" autocomplete="off" required><div class="invalid-feedback">Ingresa la placa.</div></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="vehicle-brand">Marca</label><input id="vehicle-brand" name="marca" class="form-control" maxlength="50" placeholder="Toyota, Nissan…" required></div>
                 <div class="col-12 col-md-6"><label class="form-label" for="vehicle-type">Tipo</label><input id="vehicle-type" name="tipo" class="form-control" maxlength="50" placeholder="Minibús, vagoneta…" required><div class="invalid-feedback">Ingresa el tipo de vehículo.</div></div>
                 <div class="col-6"><label class="form-label" for="vehicle-capacity">Capacidad (pasajeros)</label><input id="vehicle-capacity" name="capacidad" class="form-control" type="number" min="1" step="1" inputmode="numeric" required><div class="invalid-feedback">La capacidad debe ser mayor a cero.</div></div>
                 <div class="col-6"><label class="form-label" for="vehicle-efficiency">Rendimiento (km/L)</label><input id="vehicle-efficiency" name="rendimiento_km_l" class="form-control" type="number" min="0.1" step="0.1" inputmode="decimal" required><div class="invalid-feedback">Ingresa un rendimiento válido.</div></div>

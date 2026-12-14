@@ -11,6 +11,7 @@ class Vehiculo(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     empresa_id = db.Column(db.Integer, db.ForeignKey("empresas.id"), nullable=False, index=True)
     placa = db.Column(db.String(20), nullable=False)
+    marca = db.Column(db.String(50))
     tipo = db.Column(db.String(50), nullable=False)
     capacidad = db.Column(db.Integer, nullable=False)
     rendimiento_km_l = db.Column(db.Numeric(8, 2), nullable=False)

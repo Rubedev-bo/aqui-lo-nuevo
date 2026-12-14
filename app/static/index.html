@@ -10,9 +10,51 @@
   <title>RutaFácil Chofer</title>
 </head>
 <body class="container py-4">
-  <h1>RutaFácil</h1>
-  <div id="estado" class="alert alert-info">Aplicación PWA del chofer lista.</div>
-  <button id="sync-button" class="btn btn-primary" type="button">Sincronizar</button>
+  <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><p class="text-primary fw-semibold mb-1">PORTAL DEL CONDUCTOR</p><h1 class="h2 mb-0">RutaFácil</h1></div>
+    <button id="sync-button" class="btn btn-outline-primary" type="button">Sincronizar pendientes</button>
+  </header>
+  <div id="estado" class="alert alert-info" role="status" aria-live="polite">Cargando hoja de ruta…</div>
+  <div id="desviacion" class="alert alert-warning d-none" role="alert"></div>
+  <div class="row g-3">
+    <section class="col-12 col-lg-4">
+      <div class="card"><div class="card-header fw-semibold">Mis servicios</div>
+        <div id="servicios" class="list-group list-group-flush"></div></div>
+    </section>
+    <section class="col-12 col-lg-8">
+      <article id="hoja-ruta" class="card d-none">
+        <div class="card-header d-flex justify-content-between align-items-center gap-2">
+          <strong>Hoja de ruta</strong>
+          <button id="exportar-ruta" class="btn btn-sm btn-outline-secondary" type="button">Descargar hoja</button>
+        </div>
+        <div id="detalle-ruta" class="card-body"></div>
+      </article>
+      <form id="gasto-form" class="card mt-3 d-none">
+        <div class="card-header fw-semibold">Registrar gasto de ruta</div>
+        <div class="card-body">
+          <input type="hidden" name="servicio_id">
+          <label class="form-label" for="gasto-tipo">Tipo</label>
+          <input id="gasto-tipo" name="tipo" class="form-control mb-3" maxlength="50" required>
+          <label class="form-label" for="gasto-monto">Monto (Bs)</label>
+          <input id="gasto-monto" name="monto" class="form-control mb-3" type="number" min="0.01" step="0.01" required>
+          <label class="form-label" for="gasto-foto">Fotografía (obligatoria si supera Bs 50)</label>
+          <input id="gasto-foto" name="fotografia" class="form-control mb-3" type="file" accept="image/jpeg,image/png,image/webp">
+          <button class="btn btn-primary" type="submit">Guardar gasto</button>
+        </div>
+      </form>
+      <form id="finalizar-form" class="card mt-3 d-none">
+        <div class="card-header fw-semibold">Finalizar y registrar datos reales</div>
+        <div class="card-body row g-3">
+          <input type="hidden" name="servicio_id">
+          <div class="col-md-6"><label class="form-label" for="real-km">Kilómetros reales</label>
+            <input id="real-km" name="distancia_real_km" class="form-control" type="number" min="0" step="0.01" required></div>
+          <div class="col-md-6"><label class="form-label" for="real-fuel">Combustible real (L)</label>
+            <input id="real-fuel" name="combustible_real_litros" class="form-control" type="number" min="0" step="0.01"></div>
+          <div class="col-12"><button class="btn btn-success" type="submit">Finalizar servicio</button></div>
+        </div>
+      </form>
+    </section>
+  </div>
   <script src="/static/app.js"></script>
 </body>
 </html>

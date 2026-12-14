@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from app.extensions import db
-from app.models.costos import GastoRuta, Liquidacion
+from app.models.costos import GastoAdicional, GastoRuta, Liquidacion
 
 
 def conciliar_liquidacion(servicio, empresa_id):
@@ -14,7 +14,12 @@ def conciliar_liquidacion(servicio, empresa_id):
             raise ValueError("La liquidación ya está cerrada e inmutable")
         return existing
     gastos = GastoRuta.query.filter_by(servicio_id=servicio.id).all()
-    total = (servicio.costo_estimado or Decimal("0")) + sum((g.monto for g in gastos), Decimal("0"))
+    extras = GastoAdicional.query.filter_by(servicio_id=servicio.id).all()
+    total = (
+        (servicio.costo_estimado or Decimal("0"))
+        + sum((g.monto for g in gastos), Decimal("0"))
+        + sum((expense.monto for expense in extras), Decimal("0"))
+    )
     liquidacion = Liquidacion(empresa_id=empresa_id, servicio_id=servicio.id, monto_total=total)
     db.session.add(liquidacion)
     db.session.flush()

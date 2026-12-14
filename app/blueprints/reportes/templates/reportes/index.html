@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Reportes y control · RutaFácil{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/operaciones-form.css') }}">
+{% endblock %}
+{% block content %}
+<div class="rf-page-heading">
+  <div>
+    <p class="rf-eyebrow rf-eyebrow--blue">CONTROL OPERATIVO</p>
+    <h1>Reportes e historial</h1>
+    <p class="rf-text-muted">Consulta recorridos, conflictos y eficiencia; exporta datos para control.</p>
+  </div>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a class="btn btn-outline-primary" href="/api/reportes/export.csv">Descargar CSV</a>
+  <a class="btn btn-outline-primary" href="/api/reportes/export.xlsx">Descargar Excel</a>
+  <button class="btn btn-outline-secondary" type="button" data-refresh-reports>Actualizar datos</button>
+</div>
+<div class="rf-dashboard-columns">
+  <section class="rf-card rf-panel-card rf-operations-card">
+    <div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">DISPONIBILIDAD</p><h2>Conflictos horarios</h2></div></div>
+    <div data-conflicts aria-live="polite"></div>
+  </section>
+  <section class="rf-card rf-panel-card rf-operations-card">
+    <div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">AUDITORÍA</p><h2>Sustituciones recientes</h2></div></div>
+    <div data-substitutions aria-live="polite"></div>
+  </section>
+</div>
+<section class="rf-card rf-panel-card rf-operations-card mt-4">
+  <div class="rf-section-heading flex-wrap"><div><p class="rf-eyebrow rf-eyebrow--blue">SERVICIOS</p><h2>Historial de asignaciones</h2></div></div>
+  <div class="table-responsive rf-operations-table-wrap"><table class="table table-hover align-middle rf-operations-table">
+    <thead><tr><th>Servicio</th><th>Cliente</th><th>Vehículo</th><th>Chofer</th><th>Estado</th><th>Km estimados</th><th>Km reales</th></tr></thead>
+    <tbody data-history></tbody>
+  </table></div>
+</section>
+<div class="rf-dashboard-columns mt-4">
+  <section class="rf-card rf-panel-card rf-operations-card">
+    <div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">EFICIENCIA</p><h2>Registrar recorrido real</h2></div></div>
+    <form data-efficiency-form class="row g-3 rf-operations-form">
+      <div class="col-12 col-sm-6 col-lg-4"><label class="form-label" for="eff-service">Servicio #</label><input id="eff-service" name="servicio_id" class="form-control" type="number" min="1" required></div>
+      <div class="col-12 col-sm-6 col-lg-4"><label class="form-label" for="eff-km">Km reales</label><input id="eff-km" name="distancia_real_km" class="form-control" type="number" min="0" step="0.01" required></div>
+      <div class="col-12 col-sm-6 col-lg-4"><label class="form-label" for="eff-fuel">Combustible (L)</label><input id="eff-fuel" name="combustible_real_litros" class="form-control" type="number" min="0" step="0.01" required></div>
+      <div class="col-12 d-grid d-sm-flex"><button class="btn btn-primary rf-ops-action" type="submit">Guardar datos reales</button></div>
+    </form>
+  </section>
+  <section class="rf-card rf-panel-card rf-operations-card">
+    <div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">IMPREVISTOS</p><h2>Gasto adicional / subcontratación</h2></div></div>
+    <form data-extra-expense-form class="row g-3 rf-operations-form">
+      <div class="col-12 col-sm-6"><label class="form-label" for="extra-service">Servicio #</label><input id="extra-service" name="servicio_id" class="form-control" type="number" min="1" required></div>
+      <div class="col-12 col-sm-6"><label class="form-label" for="extra-type">Tipo</label><input id="extra-type" name="tipo" class="form-control" maxlength="80" required></div>
+      <div class="col-12 col-sm-6"><label class="form-label" for="extra-amount">Monto (Bs)</label><input id="extra-amount" name="monto" class="form-control" type="number" min="0.01" step="0.01" required></div>
+      <div class="col-12 col-sm-8"><label class="form-label" for="extra-description">Descripción</label><input id="extra-description" name="descripcion" class="form-control" maxlength="250" required></div>
+      <div class="col-12 col-sm-4 d-flex align-items-end"><div class="form-check mb-2"><input id="extra-contracted" name="subcontratado" class="form-check-input" type="checkbox"><label class="form-check-label" for="extra-contracted">Vehículo subcontratado</label></div></div>
+      <div class="col-12 d-grid d-sm-flex"><button class="btn btn-outline-primary rf-ops-action" type="submit">Registrar gasto</button></div>
+    </form>
+  </section>
+</div>
+<div class="rf-dashboard-columns mt-4">
+  <section class="rf-card rf-panel-card rf-operations-card">
+    <div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">IMPORTACIÓN</p><h2>Paquetes turísticos</h2></div></div>
+    {% if "Administrador" in web_roles %}
+    <form data-package-import class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 rf-operations-form rf-operations-import-form">
+      <input class="form-control" name="archivo" type="file" accept=".xlsx" aria-label="Archivo Excel de paquetes" required>
+      <button class="btn btn-primary rf-ops-action" type="submit">Importar Excel</button>
+    </form>
+    {% else %}<p class="rf-text-muted">Solo un administrador puede importar paquetes.</p>{% endif %}
+  </section>
+  <section class="rf-card rf-panel-card rf-operations-card">
+    <div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">IMPORTACIÓN</p><h2>Solicitudes</h2></div></div>
+    <form data-request-import class="d-flex flex-column align-items-stretch gap-2 rf-operations-form rf-operations-import-form">
+      <input class="form-control" name="archivo" type="file" accept=".xlsx" aria-label="Archivo Excel de solicitudes" required>
+      <label class="form-check d-flex align-items-start gap-2"><input class="form-check-input flex-shrink-0" name="confirmar_limite" type="checkbox" value="true"><span class="form-check-label">Confirmo puntos cercanos al límite aproximado</span></label>
+      <button class="btn btn-primary rf-ops-action align-self-stretch align-self-sm-start" type="submit">Importar Excel</button>
+    </form>
+  </section>
+</div>
+<div class="alert alert-info mt-4" data-report-status role="status" aria-live="polite">Cargando datos…</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/reportes.js') }}"></script>
+{% endblock %}

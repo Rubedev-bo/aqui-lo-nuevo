@@ -1,0 +1,26 @@
+.rf-settings-bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: stretch;
+}
+
+.rf-settings-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.rf-settings-stack>.rf-panel-card {
+    flex: 1 1 auto;
+}
+
+.rf-agency-card {
+    height: 100%;
+}
+
+@media (max-width: 991.98px) {
+    .rf-settings-bento {
+        grid-template-columns: 1fr;
+    }
+}

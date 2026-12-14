@@ -1,28 +1,231 @@
 {% extends "base.html" %}
 {% from "_macros.html" import empty_state %}
 {% block title %}Parámetros · RutaFácil{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/route-planner.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/display-target.css') }}">
+{% endblock %}
 {% block content %}
-  <div class="rf-page-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">ADMINISTRACIÓN</p><h1>Parámetros y precios</h1><p class="rf-text-muted">Configura costos de operación y ubicación de la agencia.</p></div></div>
-  <div class="rf-feedback alert alert-danger d-none" data-error role="alert"><strong>No se pudieron cargar los parámetros.</strong> <span data-error-message></span><button class="btn btn-sm btn-outline-danger ms-2" type="button" data-retry>Reintentar</button></div>
-  <p class="visually-hidden" data-loading role="status" aria-live="polite">Cargando parámetros…</p>
-  <div class="rf-dashboard-columns rf-settings-grid">
-    <section class="rf-card rf-panel-card"><div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">COSTOS</p><h2>Parámetros del sistema</h2></div></div>
-      <form id="parameter-form" class="rf-inline-form"><div><label class="form-label" for="parameter-key">Nombre del parámetro</label><input id="parameter-key" class="form-control" name="clave" maxlength="100" placeholder="Ej. viatico_diario" required></div><div><label class="form-label" for="parameter-value">Valor (Bs)</label><input id="parameter-value" class="form-control" name="valor" type="number" min="0" step="0.01" inputmode="decimal" required></div><button class="btn btn-primary" type="submit">Guardar</button></form>
-      <div class="rf-parameter-list" data-parameters aria-live="polite"><div class="rf-inline-skeleton"></div></div>
-    </section>
-    <section class="rf-card rf-panel-card"><div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">UBICACIÓN</p><h2>Base de agencia</h2></div></div>
-      <p class="rf-text-muted">La ubicación base se usa para calcular el tramo en vacío hasta el hotel.</p>
-      <form id="agency-form" class="rf-validated-form" novalidate>
-        <div class="mb-3"><label class="form-label" for="agency-address">Dirección de la agencia</label><input id="agency-address" class="form-control" name="direccion_base_agencia" maxlength="250" autocomplete="street-address"></div>
-        <div class="row g-3"><div class="col-6"><label class="form-label" for="agency-lat">Latitud</label><input id="agency-lat" class="form-control rf-geo-coords" name="latitud" type="number" min="-90" max="90" step="any" inputmode="decimal" required></div><div class="col-6"><label class="form-label" for="agency-lon">Longitud</label><input id="agency-lon" class="form-control rf-geo-coords" name="longitud" type="number" min="-180" max="180" step="any" inputmode="decimal" required></div></div>
-        <button class="btn btn-primary mt-3" type="submit">Actualizar base</button>
+<div class="rf-page-heading">
+  <div>
+    <p class="rf-eyebrow rf-eyebrow--blue">ADMINISTRACIÓN</p>
+    <h1>Parámetros y precios</h1>
+    <p class="rf-text-muted">Configura costos de operación y ubicación de la agencia.</p>
+  </div>
+</div>
+<div class="rf-feedback alert alert-danger d-none" data-error role="alert"><strong>No se pudieron cargar los
+    parámetros.</strong> <span data-error-message></span><button class="btn btn-sm btn-outline-danger ms-2"
+    type="button" data-retry>Reintentar</button></div>
+<p class="visually-hidden" data-loading role="status" aria-live="polite">Cargando parámetros…</p>
+
+
+
+
+<div class="rf-settings-bento">
+  <!-- Columna izquierda: 2 tarjetas apiladas -->
+  <div class="rf-settings-stack">
+    <section class="rf-card rf-panel-card">
+      <div class="rf-section-heading">
+        <div>
+          <p class="rf-eyebrow rf-eyebrow--blue">COSTOS</p>
+          <h2>Parámetros del sistema</h2>
+        </div>
+      </div>
+      <form id="parameter-form" class="rf-inline-form">
+        <div><label class="form-label" for="parameter-key">Nombre del parámetro</label><input id="parameter-key"
+            class="form-control" name="clave" maxlength="100" placeholder="Ej. viatico_diario" required></div>
+        <div><label class="form-label" for="parameter-value">Valor (Bs)</label><input id="parameter-value"
+            class="form-control" name="valor" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+        <button class="btn btn-primary" type="submit">Guardar</button>
       </form>
-      <p class="rf-form-note mt-3 mb-0">Las coordenadas se ingresan en campos separados; el servidor las guarda como latitud y longitud.</p>
+      <div class="rf-parameter-list" data-parameters aria-live="polite">
+        <div class="rf-inline-skeleton"></div>
+      </div>
     </section>
-    <section class="rf-card rf-panel-card"><div class="rf-section-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">COMBUSTIBLE</p><h2>Precios por litro</h2></div></div>
-      <form id="fuel-form" class="rf-inline-form"><div><label class="form-label" for="fuel-type">Combustible</label><select id="fuel-type" class="form-select" name="combustible"><option>Gasolina</option><option>Diesel</option></select></div><div><label class="form-label" for="fuel-price">Precio (Bs/L)</label><input id="fuel-price" class="form-control" name="precio" type="number" min="0.01" step="0.01" inputmode="decimal" required></div><div><label class="form-label" for="fuel-date">Vigente desde</label><input id="fuel-date" class="form-control" name="vigente_desde" type="date" required></div><button class="btn btn-primary" type="submit">Registrar precio</button></form>
-      <div class="rf-parameter-list" data-fuel-prices aria-live="polite"><div class="rf-inline-skeleton"></div></div>
+
+    <section class="rf-card rf-panel-card">
+      <div class="rf-section-heading">
+        <div>
+          <p class="rf-eyebrow rf-eyebrow--blue">COMBUSTIBLE</p>
+          <h2>Precios por litro</h2>
+        </div>
+      </div>
+      <form id="fuel-form" class="rf-inline-form">
+        <div><label class="form-label" for="fuel-type">Combustible</label><select id="fuel-type" class="form-select"
+            name="combustible">
+            <option>Gasolina</option>
+            <option>Diesel</option>
+          </select></div>
+        <div><label class="form-label" for="fuel-price">Precio (Bs/L)</label><input id="fuel-price" class="form-control"
+            name="precio" type="number" min="0.01" step="0.01" inputmode="decimal" required></div>
+        <div><label class="form-label" for="fuel-date">Vigente desde</label><input id="fuel-date" class="form-control"
+            name="vigente_desde" type="date" required></div><button class="btn btn-primary" type="submit">Registrar
+          precio</button>
+      </form>
+      <div class="rf-parameter-list" data-fuel-prices aria-live="polite">
+        <div class="rf-inline-skeleton"></div>
+      </div>
     </section>
   </div>
+
+  <!-- Columna derecha: Base de agencia -->
+  <section class="rf-card rf-panel-card rf-agency-card">
+    <div class="rf-section-heading">
+      <div>
+        <p class="rf-eyebrow rf-eyebrow--blue">UBICACIÓN</p>
+        <h2>Base de agencia</h2>
+      </div>
+    </div>
+    <p class="rf-text-muted">La ubicación base se usa para calcular el tramo en vacío hasta el hotel.</p>
+    <form id="agency-form" class="rf-validated-form" novalidate>
+      <div class="mb-3"><label class="form-label" for="agency-name">Nombre de la base</label><input id="agency-name"
+          class="form-control" name="nombre_base_agencia" maxlength="100" placeholder="Base central"></div>
+      <div class="mb-3"><label class="form-label" for="agency-address">Dirección de la agencia</label><input
+          id="agency-address" class="form-control" name="direccion_base_agencia" maxlength="250"
+          autocomplete="street-address"></div>
+      <div class="row g-3">
+        <div class="col-6"><label class="form-label" for="agency-lat">Latitud</label><input id="agency-lat"
+            class="form-control rf-geo-coords" name="latitud" type="number" min="-90" max="90" step="any"
+            inputmode="decimal" required></div>
+        <div class="col-6"><label class="form-label" for="agency-lon">Longitud</label><input id="agency-lon"
+            class="form-control rf-geo-coords" name="longitud" type="number" min="-180" max="180" step="any"
+            inputmode="decimal" required></div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button class="btn btn-outline-primary" type="button" data-agency-location>
+          <i class="bi bi-crosshair" aria-hidden="true"></i> Ver mi ubicación
+        </button>
+        <span class="rf-form-note align-self-center">También puedes marcar la base haciendo clic en el mapa.</span>
+      </div>
+      <div id="agency-map" class="rf-route-map mt-3" role="application"
+        aria-label="Mapa para marcar la base de agencia"></div>
+      <p class="rf-map-attribution">Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank"
+          rel="noopener noreferrer">OpenStreetMap</a> contributors</p>
+      <div class="alert alert-warning mt-3 mb-0" role="note">
+        El área permitida para recojos usa límites aproximados y no oficiales de La Paz/El Alto. Se advertirá cuando un
+        punto esté cerca del borde; el operador podrá confirmar.
+      </div>
+      <button class="btn btn-primary mt-3" type="submit">Actualizar base</button>
+    </form>
+    <p class="rf-form-note mt-3 mb-0">Las coordenadas se ingresan en campos separados; el servidor las guarda como
+      latitud y longitud.</p>
+  </section>
+</div>
+
+
+<!-- <div class="rf-settings-bento">
+  <div class="rf-settings-stack">
+    <section class="rf-card rf-panel-card">
+      <div class="rf-section-heading">
+        <div>
+          <p class="rf-eyebrow rf-eyebrow--blue">COSTOS</p>
+          <h2>Parámetros del sistema</h2>
+        </div>
+      </div>
+      <form id="parameter-form" class="rf-inline-form">
+        <div><label class="form-label" for="parameter-key">Nombre del parámetro</label><input id="parameter-key"
+            class="form-control" name="clave" maxlength="100" placeholder="Ej. viatico_diario" required></div>
+        <div><label class="form-label" for="parameter-value">Valor (Bs)</label><input id="parameter-value"
+            class="form-control" name="valor" type="number" min="0" step="0.01" inputmode="decimal" required></div>
+        <button class="btn btn-primary" type="submit">Guardar</button>
+      </form>
+      <div class="rf-parameter-list" data-parameters aria-live="polite">
+        <div class="rf-inline-skeleton"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+
+
+
+
+<div class="rf-settings-bento">
+  <div class="rf-settings-stack">
+    <section class="rf-card rf-panel-card">
+      <div class="rf-section-heading">
+        <div>
+          <p class="rf-eyebrow rf-eyebrow--blue">UBICACIÓN</p>
+          <h2>Base de agencia</h2>
+        </div>
+      </div>
+      <p class="rf-text-muted">La ubicación base se usa para calcular el tramo en vacío hasta el hotel.</p>
+      <form id="agency-form" class="rf-validated-form" novalidate>
+        <div class="mb-3"><label class="form-label" for="agency-name">Nombre de la base</label><input id="agency-name"
+            class="form-control" name="nombre_base_agencia" maxlength="100" placeholder="Base central"></div>
+        <div class="mb-3"><label class="form-label" for="agency-address">Dirección de la agencia</label><input
+            id="agency-address" class="form-control" name="direccion_base_agencia" maxlength="250"
+            autocomplete="street-address"></div>
+        <div class="row g-3">
+          <div class="col-6"><label class="form-label" for="agency-lat">Latitud</label><input id="agency-lat"
+              class="form-control rf-geo-coords" name="latitud" type="number" min="-90" max="90" step="any"
+              inputmode="decimal" required></div>
+          <div class="col-6"><label class="form-label" for="agency-lon">Longitud</label><input id="agency-lon"
+              class="form-control rf-geo-coords" name="longitud" type="number" min="-180" max="180" step="any"
+              inputmode="decimal" required></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button class="btn btn-outline-primary" type="button" data-agency-location>
+            <i class="bi bi-crosshair" aria-hidden="true"></i> Ver mi ubicación
+          </button>
+          <span class="rf-form-note align-self-center">También puedes marcar la base haciendo clic en el mapa.</span>
+        </div>
+        <div id="agency-map" class="rf-route-map mt-3" role="application"
+          aria-label="Mapa para marcar la base de agencia"></div>
+        <p class="rf-map-attribution">Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank"
+            rel="noopener noreferrer">OpenStreetMap</a> contributors</p>
+        <div class="alert alert-warning mt-3 mb-0" role="note">
+          El área permitida para recojos usa límites aproximados y no oficiales de La Paz/El Alto. Se advertirá cuando
+          un
+          punto esté cerca del borde; el operador podrá confirmar.
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Actualizar base</button>
+      </form>
+      <p class="rf-form-note mt-3 mb-0">Las coordenadas se ingresan en campos separados; el servidor las guarda como
+        latitud y longitud.</p>
+    </section>
+
+  </div>
+</div>
+
+
+
+
+
+
+
+<div class="rf-settings-bento">
+  <div class="rf-settings-stack">
+    <section class="rf-card rf-panel-card">
+      <div class="rf-section-heading">
+        <div>
+          <p class="rf-eyebrow rf-eyebrow--blue">COMBUSTIBLE</p>
+          <h2>Precios por litro</h2>
+        </div>
+      </div>
+      <form id="fuel-form" class="rf-inline-form">
+        <div><label class="form-label" for="fuel-type">Combustible</label><select id="fuel-type" class="form-select"
+            name="combustible">
+            <option>Gasolina</option>
+            <option>Diesel</option>
+          </select></div>
+        <div><label class="form-label" for="fuel-price">Precio (Bs/L)</label><input id="fuel-price" class="form-control"
+            name="precio" type="number" min="0.01" step="0.01" inputmode="decimal" required></div>
+        <div><label class="form-label" for="fuel-date">Vigente desde</label><input id="fuel-date" class="form-control"
+            name="vigente_desde" type="date" required></div><button class="btn btn-primary" type="submit">Registrar
+          precio</button>
+      </form>
+      <div class="rf-parameter-list" data-fuel-prices aria-live="polite">
+        <div class="rf-inline-skeleton"></div>
+      </div>
+    </section>
+
+  </div>
+</div> -->
+
 {% endblock %}
-{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin-settings.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/admin-settings.js') }}"></script>{% endblock %}

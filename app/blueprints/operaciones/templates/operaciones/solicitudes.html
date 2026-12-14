@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Solicitudes · RutaFácil{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/operaciones-form.css') }}">
+{% endblock %}
+{% block content %}
+<div class="rf-page-heading">
+  <div>
+    <p class="rf-eyebrow rf-eyebrow--blue">OPERACIONES</p>
+    <h1>Solicitudes de servicio</h1>
+    <p class="rf-text-muted">Registra recojos, compara las tres mejores asignaciones y conserva el historial.</p>
+  </div>
+</div>
+<div class="alert alert-info" data-request-status role="status" aria-live="polite">Cargando catálogo de paquetes…</div>
+<section class="rf-card rf-panel-card rf-operations-card mb-4">
+  <div class="rf-section-heading flex-wrap">
+    <div><p class="rf-eyebrow rf-eyebrow--blue">NUEVA RESERVA</p><h2>Datos del servicio</h2></div>
+  </div>
+  <form id="solicitud-form" class="row g-3 rf-operations-form">
+    <div class="col-md-6"><label class="form-label" for="client-name">Nombre del cliente</label>
+      <input id="client-name" class="form-control" name="cliente_nombre" maxlength="150" required></div>
+    <div class="col-md-6"><label class="form-label" for="client-phone">Teléfono</label>
+      <input id="client-phone" class="form-control" name="cliente_telefono" maxlength="30" type="tel" required></div>
+    <div class="col-md-6"><label class="form-label" for="hotel-name">Hotel / punto de recojo</label>
+      <input id="hotel-name" class="form-control" name="hotel_hospedaje_nombre" maxlength="150" required></div>
+    <div class="col-md-6"><label class="form-label" for="hotel-address">Dirección del recojo</label>
+      <input id="hotel-address" class="form-control" name="hotel_direccion_texto" maxlength="250" required></div>
+    <div class="col-md-3"><label class="form-label" for="hotel-lat">Latitud</label>
+      <input id="hotel-lat" class="form-control" name="hotel_latitud" type="number" min="-90" max="90" step="any" required></div>
+    <div class="col-md-3"><label class="form-label" for="hotel-lng">Longitud</label>
+      <input id="hotel-lng" class="form-control" name="hotel_longitud" type="number" min="-180" max="180" step="any" required></div>
+    <div class="col-md-6"><label class="form-label" for="package">Paquete turístico</label>
+      <select id="package" class="form-select" name="paquete_id" required><option value="">Selecciona un paquete</option></select></div>
+    <div class="col-md-3"><label class="form-label" for="departure">Salida</label>
+      <input id="departure" class="form-control" name="fecha_hora_salida" type="datetime-local" required></div>
+    <div class="col-md-3"><label class="form-label" for="return">Retorno</label>
+      <input id="return" class="form-control" name="fecha_hora_retorno" type="datetime-local" required></div>
+    <div class="col-md-3"><label class="form-label" for="passengers">Pasajeros</label>
+      <input id="passengers" class="form-control" name="cantidad_pasajeros" type="number" min="1" step="1" required></div>
+    <div class="col-md-3"><label class="form-label" for="per-diem">Personas con viático</label>
+      <input id="per-diem" class="form-control" name="personas_derecho_viatico" type="number" min="0" step="1" value="0" required></div>
+    <div class="col-12">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <label class="form-label mb-0">Paradas adicionales de recojo (opcional)</label>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-add-stop>Añadir parada</button>
+      </div>
+      <div class="row g-2 mt-1" data-stop-list></div>
+    </div>
+    <div class="col-12 d-grid d-sm-flex"><button class="btn btn-primary rf-ops-action" type="submit">Crear solicitud</button></div>
+  </form>
+</section>
+<section class="rf-card rf-panel-card rf-operations-card">
+  <div class="rf-section-heading flex-wrap">
+    <div><p class="rf-eyebrow rf-eyebrow--blue">RESERVAS</p><h2>Solicitudes recientes</h2></div>
+    <button class="btn btn-outline-secondary" type="button" data-refresh-requests>Actualizar</button>
+  </div>
+  <div class="table-responsive rf-operations-table-wrap">
+    <table class="table table-hover align-middle rf-operations-table">
+      <thead><tr><th>Cliente</th><th>Recojo</th><th>Salida</th><th>Pasajeros</th><th>Estado</th><th></th></tr></thead>
+      <tbody data-request-list></tbody>
+    </table>
+  </div>
+</section>
+<section class="rf-card rf-panel-card rf-operations-card mt-4" data-alternatives-panel hidden>
+  <div class="rf-section-heading flex-wrap">
+    <div><p class="rf-eyebrow rf-eyebrow--blue">ASIGNACIÓN</p><h2>Top 3 alternativas</h2></div>
+  </div>
+  <div class="row g-3" data-alternatives></div>
+  <div class="mt-3 d-flex flex-wrap gap-2" data-service-actions hidden>
+    <input type="hidden" data-service-id>
+    <button class="btn btn-outline-primary" type="button" data-optimize-service>Optimizar paradas con OSRM</button>
+    <button class="btn btn-outline-success" type="button" data-whatsapp-service>Preparar itinerario WhatsApp</button>
+    <p class="mb-0 align-self-center" data-service-result aria-live="polite"></p>
+  </div>
+  <form class="row g-3 mt-2 rf-operations-form" data-substitution hidden>
+    <input type="hidden" name="servicio_id">
+    <div class="col-md-5"><label class="form-label" for="replacement-choice">Nueva combinación</label>
+      <select id="replacement-choice" class="form-select" name="combinacion" required></select></div>
+    <div class="col-md-5"><label class="form-label" for="replacement-reason">Motivo de sustitución</label>
+      <input id="replacement-reason" class="form-control" name="motivo_sustitucion" maxlength="500" required></div>
+    <div class="col-12 col-md-2 d-grid align-items-end"><button class="btn btn-warning w-100 rf-ops-action" type="submit">Sustituir</button></div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/operaciones-solicitudes.js') }}"></script>
+{% endblock %}

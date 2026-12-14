@@ -33,6 +33,8 @@ docker compose exec db psql -U rutafacil -d postgres
 
 En `psql`, ejecuta `\password rutafacil_app`, escribe una contraseña y sal con `\q`. Configura esa misma clave en `APP_DB_PASSWORD` y `DATABASE_URL` de `.env`. No publiques ni compartas esa clave.
 
+La aplicación rechaza con HTTP 503 las rutas protegidas si detecta una conexión superusuario o con `BYPASSRLS`; `/health` también reporta esa configuración como degradada. No dejes la URL del propietario como `DATABASE_URL` de ejecución.
+
 Después inicia Flask dentro de Docker:
 
 ```powershell
@@ -81,12 +83,17 @@ La interfaz server-rendered está disponible en:
 - `http://127.0.0.1:5000/login`: inicio de sesión con código de empresa.
 - `http://127.0.0.1:5000/admin`: resumen, solo para el rol Administrador.
 - `http://127.0.0.1:5000/admin/usuarios` y `/admin/configuracion`: usuarios, parámetros y base de agencia.
+- `http://127.0.0.1:5000/operaciones/solicitudes`: registro de reservas, comparación Top 3 y sustituciones auditadas.
+- `http://127.0.0.1:5000/operaciones/rutas`: planificador visual Leaflet con OSRM, modo de dos tramos o rutas de 2 a 25 puntos.
+- `http://127.0.0.1:5000/reportes`: historial, conflictos, eficiencia, importaciones y exportaciones.
 - `http://127.0.0.1:5000/flota/vehiculos`, `/flota/choferes` y `/flota/documentos`: gestión de flota y alertas.
 - `/` redirige al inicio de sesión. La PWA del chofer permanece disponible en `/static/index.html`; se eliminó el menú temporal `/prueba`.
 
 La sesión web usa JWT en cookies `HttpOnly` y protección CSRF. Las APIs JSON siguen aceptando `Authorization: Bearer`. Ingresa el ID de empresa que te proporcione el administrador; no existe un listado público de empresas.
 
-Bootstrap 5.3.9 y las fuentes Inter/JetBrains Mono 5.3.1 están autoalojados en `app/static/vendor/`, por lo que npm no es necesario para ejecutar la aplicación. `package.json` y `package-lock.json` fijan las versiones para actualizar esos recursos de forma reproducible. Las pantallas de administración usan JavaScript para las operaciones API; el login funciona también como formulario HTML tradicional.
+Bootstrap 5.3.9, Leaflet 1.9.4 y las fuentes Inter/JetBrains Mono 5.3.1 están autoalojados en `app/static/vendor/`, por lo que npm no es necesario para ejecutar la aplicación. El planificador dibuja recorridos con el OSRM local; los mapas base usan mosaicos de OpenStreetMap y requieren conexión a Internet. `package.json` y `package-lock.json` fijan las versiones para actualizar esos recursos de forma reproducible. Las pantallas de administración usan JavaScript para las operaciones API; el login funciona también como formulario HTML tradicional.
+
+El mapa de la base de agencia consulta la geocodificación inversa a través de `/api/admin/geo/reverse`; Flask contacta Nominatim con timeout y un `User-Agent` identificable, sin ampliar `connect-src` del navegador. `NOMINATIM_USER_AGENT` se puede ajustar en `.env`; en despliegues públicos configúralo con un identificador de aplicación y un contacto operativo válido, y respeta las políticas de uso de Nominatim.
 
 ## Comprobaciones
 
@@ -125,17 +132,62 @@ Los endpoints están agrupados por blueprint:
 | Prefijo            | Área                                                           |
 | ------------------ | -------------------------------------------------------------- |
 | `/api/auth`        | Inicio de sesión, refresh y contexto de empresa                |
-| `/api/admin`       | Usuarios, paquetes y parámetros                                |
+| `/api/admin`       | Usuarios, paquetes, parámetros y geocodificación inversa        |
 | `/api/flota`       | Vehículos, choferes y documentación                            |
 | `/api/operaciones` | Solicitudes, alternativas, asignación, estados y liquidaciones |
 | `/api/chofer`      | Servicios, gastos y sincronización                             |
-| `/api/reportes`    | Costos, utilización y desviaciones                             |
+| `/api/reportes`    | Historial, conflictos, eficiencia, exportación y costos        |
 
 La mayoría de estos endpoints requiere un token JWT y roles configurados.
 
+El área aproximada de recojo para La Paz/El Alto no es una delimitación oficial. Sus límites y el margen de advertencia se configuran con `PICKUP_LAT_MIN`, `PICKUP_LAT_MAX`, `PICKUP_LNG_MIN`, `PICKUP_LNG_MAX` y `PICKUP_GEOFENCE_WARNING_DEGREES`. Los puntos fuera del área se rechazan; los cercanos requieren confirmación explícita del operador.
+
+La hoja offline del conductor se guarda en IndexedDB e incluye los puntos, coordenadas y geometría disponible. Los gastos offline generan claves UUID v4; una fotografía JPG/PNG/WebP de hasta 5 MB es obligatoria por encima de Bs 50. Al sincronizar, los kilómetros reales se comparan con los estimados y se advierte si la desviación supera el 10%.
+
+Importación Excel:
+
+- `POST /api/admin/paquetes/importar`: archivo `.xlsx` con columnas `nombre`, `destino_latitud`, `destino_longitud`, `distancia_estimada_km`, `viatico_diario`, `dias`.
+- `POST /api/operaciones/solicitudes/importar`: archivo `.xlsx` con columnas `cliente_nombre`, `cliente_telefono`, `hotel_hospedaje_nombre`, `hotel_direccion_texto`, `hotel_latitud`, `hotel_longitud`, `paquete_id`, `fecha_hora_salida`, `fecha_hora_retorno`, `cantidad_pasajeros`; `personas_derecho_viatico` es opcional. Para confirmar recojos cerca del borde, incluye el campo de formulario `confirmar_limite=true`.
+- Reportes: descarga CSV en `/api/reportes/export.csv` o Excel en `/api/reportes/export.xlsx`.
+
+Respaldos y restauración están disponibles únicamente por CLI, no por una ruta HTTP pública:
+
+```powershell
+flask --app run.py backup-db --output .\rutafacil.dump
+flask --app run.py restore-db --input .\rutafacil.dump --confirm-database rutafacil
+```
+
+La restauración exige confirmación interactiva, coincidencia exacta del nombre de la base y el cliente `pg_restore`. El respaldo requiere `pg_dump`.
+
+Para verificar RLS en PostgreSQL real, aplica primero el esquema y la migración, configura `RLS_TEST_DATABASE_URL` con una conexión PostgreSQL no superusuario y ejecuta:
+
+```powershell
+$env:RLS_TEST_DATABASE_URL = "postgresql+psycopg://rutafacil_app:CLAVE@localhost:5432/rutafacil"
+python -m pytest tests\test_postgres_rls.py -q
+```
+
+La prueba omite la ejecución si no se configura esa variable y rechaza conexiones que puedan omitir RLS.
+
 ## Esquema y datos iniciales
 
-`schema.sql` crea las tablas, políticas RLS, triggers, roles y permisos necesarios. Puede volver a ejecutarse para aplicar los cambios aditivos de columnas y políticas. Ejecútalo como el propietario de la base, no como `rutafacil_app`. Flask-Migrate está configurado, pero el esquema inicial se mantiene en ese archivo; no ejecutes `flask db upgrade` hasta que el repositorio tenga migraciones iniciales acordadas.
+`schema.sql` crea las tablas, políticas RLS, triggers, roles y permisos necesarios en una base nueva. Para bases existentes o para aplicar cambios de esquema de la aplicación, ejecuta la migración aditiva:
+
+Ejecuta la migración con el propietario de esquema PostgreSQL, no con `rutafacil_app`. Define temporalmente su URL y luego quita la variable para que la aplicación vuelva a usar el usuario restringido de `.env`:
+
+```powershell
+$env:DATABASE_URL = "postgresql+psycopg://rutafacil:CLAVE_DEL_PROPIETARIO@localhost:5432/rutafacil"
+flask --app run.py db upgrade
+Remove-Item Env:DATABASE_URL
+```
+
+La migración inicial conserva datos existentes, crea tablas faltantes y agrega las nuevas columnas. No revierte datos al hacer downgrade. En una base nueva, `schema.sql` ya crea el esquema completo y la migración es idempotente. Ejecuta `schema.sql` como propietario de la base, nunca como `rutafacil_app`.
+
+Para futuras modificaciones de modelos, genera una revisión y examínala antes de aplicarla:
+
+```powershell
+flask --app run.py db migrate -m "descripcion del cambio"
+flask --app run.py db upgrade
+```
 
 El esquema inserta los roles de sistema, pero no crea una empresa ni un administrador. Para crear ambos de forma interactiva y establecer la base geográfica:
 

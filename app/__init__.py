@@ -1,10 +1,13 @@
 import logging
 import os
+import subprocess
+from pathlib import Path
 
 import click
 import requests
 from flask import (
     Flask,
+    current_app,
     g,
     jsonify,
     make_response,
@@ -16,6 +19,7 @@ from flask import (
 from flask_cors import CORS
 from flask_jwt_extended import unset_jwt_cookies
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db, jwt, ma, migrate
@@ -34,6 +38,9 @@ def create_app(config_name=None):
         "production": "app.config.ProductionConfig",
     }
     app.config.from_object(configurations.get(config_name, configurations["development"]))
+    from app.config import validate_pickup_geofence
+
+    validate_pickup_geofence(app.config)
     if config_name == "production":
         from app.config import ProductionConfig
 
@@ -55,7 +62,9 @@ def create_app(config_name=None):
     from app.blueprints.flota.routes import bp as flota_bp
     from app.blueprints.flota.routes import pages_bp as flota_pages_bp
     from app.blueprints.operaciones.routes import bp as operaciones_bp
+    from app.blueprints.operaciones.routes import pages_bp as operaciones_pages_bp
     from app.blueprints.reportes.routes import bp as reportes_bp
+    from app.blueprints.reportes.routes import pages_bp as reportes_pages_bp
     from app.models.seguridad import TokenRevocado
     from app.utils.tenant import set_tenant_context
 
@@ -73,9 +82,11 @@ def create_app(config_name=None):
     app.register_blueprint(operaciones_bp, url_prefix="/api/operaciones")
     app.register_blueprint(chofer_bp, url_prefix="/api/chofer")
     app.register_blueprint(reportes_bp, url_prefix="/api/reportes")
+    app.register_blueprint(reportes_pages_bp)
     app.register_blueprint(auth_pages_bp)
     app.register_blueprint(flota_pages_bp)
     app.register_blueprint(admin_pages_bp)
+    app.register_blueprint(operaciones_pages_bp)
 
     @app.context_processor
     def inject_web_context():
@@ -139,6 +150,10 @@ def create_app(config_name=None):
     def unprocessable(error):
         return jsonify({"error": "Entidad no procesable"}), 422
 
+    @app.errorhandler(413)
+    def request_too_large(error):
+        return jsonify({"error": "El archivo o solicitud supera el límite de 5 MB"}), 413
+
     @app.errorhandler(500)
     def internal(error):
         app.logger.exception("Error interno")
@@ -162,7 +177,8 @@ def create_app(config_name=None):
             "Content-Security-Policy",
             "default-src 'self'; base-uri 'self'; form-action 'self'; "
             "frame-ancestors 'none'; script-src 'self'; style-src 'self'; "
-            "img-src 'self' data:; font-src 'self'; connect-src 'self'",
+            "img-src 'self' data: https://*.tile.openstreetmap.org; "
+            "font-src 'self'; connect-src 'self'",
         )
         return response
 
@@ -171,6 +187,14 @@ def create_app(config_name=None):
         try:
             db.session.execute(text("SELECT 1")).scalar_one()
             checks["postgresql"] = "ok"
+            if db.session.get_bind().dialect.name == "postgresql":
+                bypasses_rls = db.session.execute(
+                    text(
+                        "SELECT rolsuper OR rolbypassrls FROM pg_roles "
+                        "WHERE rolname = current_user"
+                    )
+                ).scalar_one_or_none()
+                checks["rls_role"] = "error" if bypasses_rls is not False else "ok"
         except SQLAlchemyError:
             logger.warning("La comprobación de PostgreSQL falló", exc_info=True)
             db.session.rollback()
@@ -273,5 +297,114 @@ def create_app(config_name=None):
             db.session.rollback()
             raise click.ClickException(f"No se pudo crear el administrador: {exc}") from exc
         click.echo(f"Empresa {company.id} y administrador {user.id} creados correctamente.")
+
+    def postgres_cli_environment():
+        database_url = make_url(current_app.config["SQLALCHEMY_DATABASE_URI"])
+        if database_url.get_backend_name() != "postgresql":
+            raise click.ClickException("Los comandos de respaldo requieren PostgreSQL")
+        environment = os.environ.copy()
+        if database_url.password:
+            environment["PGPASSWORD"] = database_url.password
+        args = []
+        if database_url.host:
+            args.extend(["--host", database_url.host])
+        if database_url.port:
+            args.extend(["--port", str(database_url.port)])
+        if database_url.username:
+            args.extend(["--username", database_url.username])
+        if database_url.database:
+            args.extend(["--dbname", database_url.database])
+        return environment, args, database_url.database
+
+    @app.cli.command("backup-db")
+    @click.option("--output", type=click.Path(path_type=Path), required=True)
+    @click.option("--overwrite", is_flag=True, help="Permite reemplazar un archivo existente.")
+    def backup_db(output, overwrite):
+        output = output.expanduser().resolve()
+        if output.exists() and not overwrite:
+            raise click.ClickException("El archivo existe; usa --overwrite para reemplazarlo")
+        if not output.parent.is_dir():
+            raise click.ClickException("La carpeta de destino no existe")
+        environment, connection_args, _database_name = postgres_cli_environment()
+        command = [
+            "pg_dump",
+            *connection_args,
+            "--format=custom",
+            "--no-owner",
+            "--no-privileges",
+            "--file",
+            str(output),
+        ]
+        try:
+            subprocess.run(command, env=environment, check=True, capture_output=True, text=True)
+        except FileNotFoundError as exc:
+            raise click.ClickException(
+                "No se encontró pg_dump; instala las herramientas cliente de PostgreSQL"
+            ) from exc
+        except subprocess.CalledProcessError as exc:
+            raise click.ClickException(f"pg_dump falló con código {exc.returncode}") from exc
+        click.echo(f"Respaldo creado: {output}")
+
+    @app.cli.command("restore-db")
+    @click.option(
+        "--input",
+        "input_file",
+        type=click.Path(exists=True, dir_okay=False, path_type=Path),
+        required=True,
+    )
+    @click.option(
+        "--confirm-database",
+        required=True,
+        help="Debe coincidir exactamente con la base destino.",
+    )
+    def restore_db(input_file, confirm_database):
+        input_file = input_file.resolve()
+        environment, connection_args, database_name = postgres_cli_environment()
+        if not database_name or confirm_database != database_name:
+            raise click.ClickException(
+                "El nombre de confirmación no coincide con la base configurada"
+            )
+        inspect_command = ["pg_restore", "--list", str(input_file)]
+        restore_command = [
+            "pg_restore",
+            *connection_args,
+            "--clean",
+            "--if-exists",
+            "--no-owner",
+            "--no-privileges",
+            "--exit-on-error",
+            str(input_file),
+        ]
+        try:
+            subprocess.run(
+                inspect_command,
+                env=environment,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        except FileNotFoundError as exc:
+            raise click.ClickException(
+                "No se encontró pg_restore; instala las herramientas cliente de PostgreSQL"
+            ) from exc
+        except subprocess.CalledProcessError as exc:
+            raise click.ClickException(
+                "El archivo no parece un respaldo PostgreSQL válido"
+            ) from exc
+        click.confirm(
+            f"Esto reemplazará objetos en la base '{database_name}'. ¿Continuar?",
+            abort=True,
+        )
+        try:
+            subprocess.run(
+                restore_command,
+                env=environment,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        except subprocess.CalledProcessError as exc:
+            raise click.ClickException(f"pg_restore falló con código {exc.returncode}") from exc
+        click.echo(f"Restauración completada en la base: {database_name}")
 
     return app

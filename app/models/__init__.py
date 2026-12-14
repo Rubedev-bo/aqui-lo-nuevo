@@ -1,6 +1,7 @@
 from .costos import (
     AjusteLiquidacion,
     Comprobante,
+    GastoAdicional,
     GastoRuta,
     Liquidacion,
     ParametroSistema,
@@ -10,8 +11,10 @@ from .empresa import Empresa
 from .flota import Chofer, DocumentacionChofer, DocumentacionVehiculo, Vehiculo
 from .operacion import (
     AlternativaSugerida,
+    HistorialAsignacion,
     HistorialEstadoServicio,
     PaqueteTuristico,
+    ParadaSolicitud,
     Servicio,
     Solicitud,
 )
@@ -31,12 +34,15 @@ __all__ = [
     "DocumentacionChofer",
     "PaqueteTuristico",
     "Solicitud",
+    "ParadaSolicitud",
     "Servicio",
     "HistorialEstadoServicio",
     "AlternativaSugerida",
+    "HistorialAsignacion",
     "ParametroSistema",
     "PrecioCombustible",
     "GastoRuta",
+    "GastoAdicional",
     "Comprobante",
     "Liquidacion",
     "AjusteLiquidacion",

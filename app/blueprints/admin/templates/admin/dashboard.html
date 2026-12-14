@@ -96,35 +96,39 @@
   <section class="rf-card rf-panel-card">
     <div class="rf-section-heading">
       <div>
-        <p class="rf-eyebrow rf-eyebrow--blue">SEGUIMIENTO</p>
+        <p class="rf-eyebrow rf-eyebrow--blue"> <i class="bi bi-archive" aria-hidden="true"></i> SEGUIMIENTO</p>
         <h2>Alertas de documentación</h2>
-      </div><a class="rf-text-link" href="{{ url_for('flota_pages.documentos_page') }}">Ver todas <span
-          aria-hidden="true">→</span></a>
+      </div><a class="rf-text-link" href="{{ url_for('flota_pages.documentos_page') }}">Ver todas <i
+          class="bi bi-arrow-right-circle" aria-hidden="true"></i></a>
     </div>
     <div class="rf-alert-list" data-dashboard-alerts>
       <div class="rf-inline-skeleton" aria-hidden="true"></div>
       <div class="rf-inline-skeleton" aria-hidden="true"></div>
     </div>
-    <div class="rf-feedback alert alert-danger d-none mt-3" data-error role="alert">No se pudo cargar el resumen.
-      <button class="btn btn-sm btn-outline-danger" type="button" data-retry>Reintentar</button>
+    <div class="rf-feedback alert alert-danger d-none mt-3" data-error role="alert"> <i class="bi bi-exclamation-cyrcle"
+        aria-hidden="true"></i> No se pudo
+      cargar el resumen.
+      <button class="btn btn-sm btn-outline-danger" type="button" data-retry> <i class="bi bi-arrow-clockwise"
+          ariahiddem="true"></i>
+        Reintentar</button>
     </div>
   </section>
   <section class="rf-card rf-panel-card rf-quick-panel">
     <div class="rf-section-heading">
       <div>
-        <p class="rf-eyebrow rf-eyebrow--blue">ACCESO RÁPIDO</p>
+        <p class="rf-eyebrow rf-eyebrow--blue"> <i class="bi bi-door-open" aria-hidden="true"></i> ACCESO RÁPIDO</p>
         <h2>¿Qué necesitas hacer?</h2>
       </div>
     </div>
-    <a class="rf-quick-link" href="{{ url_for('flota_pages.vehiculos_page') }}"><span class="rf-quick-icon"
-        aria-hidden="true">▰</span><span><strong>Gestionar vehículos</strong><small>Revisar disponibilidad y
-          capacidad</small></span><span aria-hidden="true">→</span></a>
-    <a class="rf-quick-link" href="{{ url_for('flota_pages.choferes_page') }}"><span class="rf-quick-icon"
-        aria-hidden="true">♧</span><span><strong>Gestionar choferes</strong><small>Revisar licencias y
-          vigencias</small></span><span aria-hidden="true">→</span></a>
-    <a class="rf-quick-link" href="{{ url_for('admin_pages.usuarios_page') }}"><span class="rf-quick-icon"
-        aria-hidden="true">♙</span><span><strong>Administrar usuarios</strong><small>Accesos y roles de
-          equipo</small></span><span aria-hidden="true">→</span></a>
+    <a class="rf-quick-link" href="{{ url_for('flota_pages.vehiculos_page') }}"><i class="bi bi-bus-front"
+        aria-hidden="true"></i><span><strong>Gestionar vehículos</strong><small>Revisar disponibilidad y
+          capacidad</small></span><i class="bi bi-arrow-right-circle" aria-hidden="true"></i></a>
+    <a class="rf-quick-link" href="{{ url_for('flota_pages.choferes_page') }}"><i class="bi bi-person-vcard"
+        aria-hidden="true"></i><span><strong>Gestionar choferes</strong><small>Revisar licencias y
+          vigencias</small></span><i class="bi bi-arrow-right-circle" aria-hidden="true"></i></a>
+    <a class="rf-quick-link" href="{{ url_for('admin_pages.usuarios_page') }}"><i class="bi bi-person-gear"
+        aria-hidden="true"></i><span><strong>Administrar usuarios</strong><small>Accesos y roles de
+          equipo</small></span><i class="bi bi-arrow-right-circle" aria-hidden="true"></i></a>
   </section>
 </div>
 {% endblock %}

@@ -26,7 +26,8 @@ status|lower %} {% if normalized in ["operativo", "vigente", "activo", "ok"] %}
   <h3>{{ title }}</h3>
   <p>{{ message }}</p>
 </div>
-{%- endmacro %} {% macro pagination(label="Resultados") -%}
+{%- endmacro %}
+<!-- {% macro pagination(label="Resultados") -%}
 <nav class="rf-pagination" aria-label="Paginación">
   <span class="rf-text-muted" data-page-summary>{{ label }}</span>
   <div class="btn-group" role="group">
@@ -35,6 +36,24 @@ status|lower %} {% if normalized in ["operativo", "vigente", "activo", "ok"] %}
     </button>
     <button class="btn btn-outline-secondary" type="button" data-page-next aria-label="Página siguiente">
       Siguiente
+    </button>
+  </div>
+</nav>
+{%- endmacro %} -->
+
+{% macro pagination(label="Resultados") -%}
+<nav class="rf-pagination" aria-label="Paginación">
+  <span class="rf-text-muted" data-page-summary>{{ label }}</span>
+  <div class="btn-group" role="group">
+    <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" type="button" data-page-prev
+      aria-label="Página anterior">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      <span>Anterior</span>
+    </button>
+    <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" type="button" data-page-next
+      aria-label="Página siguiente">
+      <span>Siguiente</span>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
     </button>
   </div>
 </nav>

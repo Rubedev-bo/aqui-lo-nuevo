@@ -1,7 +1,8 @@
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import Mock, patch
+from uuid import uuid4
 
 import requests
 
@@ -16,13 +17,14 @@ from app.models.sync import EventoSync
 from app.services.asignacion import (
     _driver_documents_are_current,
     _driver_is_available,
+    _workload_for_driver,
     generar_alternativas,
 )
 from app.services.costos import _calculate
 from app.services.estado import cambiar_estado
 from app.services.liquidacion import cerrar_liquidacion, conciliar_liquidacion
 from app.services.sync import procesar_evento
-from app.utils.osrm import calculate_tramos, route_leg
+from app.utils.osrm import calculate_tramos, optimize_waypoints, route_leg, route_waypoints
 from app.utils.security import hash_password, issue_access_token, verify_password
 from app.utils.tenant import get_current_empresa_id, set_tenant_context
 
@@ -84,6 +86,85 @@ class OsrmTests(unittest.TestCase):
         args, kwargs = get.call_args
         self.assertIn("-68.1,-16.5;-68.2,-16.6", args[0])
         self.assertEqual(kwargs["params"], {"overview": "full", "geometries": "geojson"})
+        self.assertEqual(kwargs["timeout"], 5)
+
+    @patch("app.utils.osrm.requests.get")
+    def test_route_waypoints_calculates_each_leg_in_order(self, get):
+        geometry = {
+            "type": "LineString",
+            "coordinates": [[-68.1, -16.5], [-68.2, -16.6], [-68.3, -16.7]],
+        }
+        get.return_value.json.return_value = {
+            "code": "Ok",
+            "routes": [
+                {
+                    "distance": 6000,
+                    "duration": 900,
+                    "geometry": geometry,
+                    "legs": [
+                        {"distance": 2000, "duration": 300},
+                        {"distance": 4000, "duration": 600},
+                    ],
+                }
+            ],
+        }
+        get.return_value.raise_for_status.return_value = None
+
+        result = route_waypoints([(-68.1, -16.5), (-68.2, -16.6), (-68.3, -16.7)])
+
+        self.assertEqual(result["distance_km"], 6.0)
+        self.assertEqual(result["duration_min"], 15.0)
+        self.assertEqual(
+            result["legs"],
+            [
+                {"distance_km": 2.0, "duration_min": 5.0},
+                {"distance_km": 4.0, "duration_min": 10.0},
+            ],
+        )
+        self.assertEqual(result["geometry"], geometry)
+        args, kwargs = get.call_args
+        self.assertIn("-68.1,-16.5;-68.2,-16.6;-68.3,-16.7", args[0])
+        self.assertEqual(kwargs["timeout"], 5)
+
+    def test_route_waypoints_rejects_too_few_points(self):
+        with self.assertRaisesRegex(ValueError, "entre 2 y 25"):
+            route_waypoints([(-68.1, -16.5)])
+
+    @patch("app.utils.osrm.requests.get")
+    def test_optimize_waypoints_returns_osrm_order_and_split_metrics(self, get):
+        geometry = {"type": "LineString", "coordinates": [[-68.1, -16.5], [-68.3, -16.7]]}
+        get.return_value.json.return_value = {
+            "code": "Ok",
+            "trips": [
+                {
+                    "distance": 5000,
+                    "duration": 600,
+                    "geometry": geometry,
+                    "legs": [
+                        {"distance": 2000, "duration": 240},
+                        {"distance": 3000, "duration": 360},
+                    ],
+                }
+            ],
+            "waypoints": [
+                {"waypoint_index": 0},
+                {"waypoint_index": 2},
+                {"waypoint_index": 1},
+            ],
+        }
+        get.return_value.raise_for_status.return_value = None
+
+        route = optimize_waypoints(
+            [(-68.1, -16.5), (-68.2, -16.6), (-68.3, -16.7)]
+        )
+
+        self.assertEqual(route["waypoint_order"], [0, 2, 1])
+        self.assertEqual(route["distance_km"], 5.0)
+        self.assertEqual(route["legs"][0]["distance_km"], 2.0)
+        self.assertEqual(route["geometry"], geometry)
+        args, kwargs = get.call_args
+        self.assertIn("/trip/v1/driving/", args[0])
+        self.assertEqual(kwargs["params"]["roundtrip"], "false")
         self.assertEqual(kwargs["timeout"], 5)
 
     @patch("app.utils.osrm.route_leg")
@@ -469,6 +550,31 @@ class AssignmentTests(unittest.TestCase):
         self.assertTrue(available)
         self.assertEqual(recent_count, 0)
 
+    def test_driver_ranking_counts_workload_only_from_last_seven_days(self):
+        now = datetime.now(UTC)
+        recent_request = Solicitud(
+            id=70,
+            salida=now - timedelta(days=6),
+            retorno=now - timedelta(days=6) + timedelta(hours=2),
+        )
+        older_request = Solicitud(
+            id=71,
+            salida=now - timedelta(days=8),
+            retorno=now - timedelta(days=8) + timedelta(hours=2),
+        )
+        services = [
+            Servicio(solicitud_id=recent_request.id, estado="Confirmado"),
+            Servicio(solicitud_id=older_request.id, estado="Confirmado"),
+        ]
+
+        assigned, recent_count = _workload_for_driver(
+            services,
+            {recent_request.id: recent_request, older_request.id: older_request},
+        )
+
+        self.assertEqual(len(assigned), 2)
+        self.assertEqual(recent_count, 1)
+
     def test_driver_license_field_is_primary_and_other_documents_are_checked(self):
         license_record = DocumentacionChofer(
             tipo="Licencia categoría C",
@@ -634,6 +740,27 @@ class DriverOwnershipTests(unittest.TestCase):
             headers=headers,
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_expense_requires_photo_over_threshold_and_sync_is_idempotent(self):
+        headers = {"Authorization": f"Bearer {self.tokens[0]}"}
+        key = str(uuid4())
+        payload = {
+            "tipo": "Combustible",
+            "monto": "75.00",
+            "idempotency_key": key,
+        }
+        endpoint = f"/api/chofer/servicios/{self.services[0].id}/gastos"
+        rejected = self.client.post(endpoint, json=payload, headers=headers)
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn("Fotografía obligatoria", rejected.json["error"])
+
+        payload["fotografia_base64"] = "data:image/png;base64,iVBORw0KGgo="
+        payload["fotografia_content_type"] = "image/png"
+        created = self.client.post(endpoint, json=payload, headers=headers)
+        self.assertEqual(created.status_code, 201)
+        duplicated = self.client.post(endpoint, json=payload, headers=headers)
+        self.assertEqual(duplicated.status_code, 200)
+        self.assertTrue(duplicated.json["duplicado"])
 
 
 if __name__ == "__main__":

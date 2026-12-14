@@ -1,8 +1,9 @@
-const CACHE = "rutafacil-v2";
+const CACHE = "rutafacil-v3";
 const ASSETS = [
   "/",
   "/static/index.html",
   "/static/app.js",
+  "/static/sw.js",
   "/static/css/theme.css",
   "/static/manifest.webmanifest",
   "/static/vendor/bootstrap/css/bootstrap.min.css",

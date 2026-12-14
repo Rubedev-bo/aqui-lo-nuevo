@@ -134,7 +134,7 @@ def _workload_for_driver(
         assigned.append((previous, service))
         previous_start, _ = _driver_window(previous)
         now = datetime.now(UTC)
-        if now - timedelta(days=30) <= previous_start <= now:
+        if now - timedelta(days=7) <= previous_start <= now:
             active_service_count += 1
     return assigned, active_service_count
 
@@ -214,7 +214,10 @@ def _tenant_parameter(empresa_id: int, clave: str, default: float) -> float:
     return float(parameter.valor) if parameter else default
 
 
-def generar_alternativas(solicitud_id: int) -> list[Alternative]:
+def generar_alternativas(
+    solicitud_id: int,
+    excluir_servicio_id: int | None = None,
+) -> list[Alternative]:
     empresa_id = getattr(g, "empresa_id", None)
     if empresa_id is None:
         raise RuntimeError("Se requiere un contexto de empresa para asignar")
@@ -289,14 +292,16 @@ def generar_alternativas(solicitud_id: int) -> list[Alternative]:
         service_filters.append(Servicio.vehiculo_id.in_(vehicle_ids))
     if driver_ids:
         service_filters.append(Servicio.chofer_id.in_(driver_ids))
-    services = (
-        Servicio.query.filter(
+    if service_filters:
+        service_query = Servicio.query.filter(
             Servicio.empresa_id == empresa_id,
             or_(*service_filters),
-        ).all()
-        if service_filters
-        else []
-    )
+        )
+        if excluir_servicio_id is not None:
+            service_query = service_query.filter(Servicio.id != excluir_servicio_id)
+        services = service_query.all()
+    else:
+        services = []
     request_ids = {service.solicitud_id for service in services}
     requests_by_id = (
         {

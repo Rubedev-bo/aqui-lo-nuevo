@@ -1,29 +1,99 @@
 {% extends "base.html" %}
 {% from "_macros.html" import empty_state, pagination %}
 {% block title %}Usuarios · RutaFácil{% endblock %}
-{% block content %}
-  <div class="rf-page-heading"><div><p class="rf-eyebrow rf-eyebrow--blue">ADMINISTRACIÓN</p><h1>Usuarios</h1><p class="rf-text-muted">Gestiona accesos y permisos de las personas de tu empresa.</p></div><button class="btn btn-primary rf-mobile-action" type="button" data-bs-toggle="modal" data-bs-target="#user-modal">＋ Añadir usuario</button></div>
-  <section class="rf-card rf-toolbar"><div class="rf-search-wrap"><label class="visually-hidden" for="user-search">Buscar usuario</label><span aria-hidden="true">⌕</span><input id="user-search" class="form-control" type="search" placeholder="Buscar por nombre o correo"></div><button class="btn btn-light" type="button" data-refresh>↻ Actualizar</button></section>
-  <div class="rf-feedback alert alert-danger d-none" data-error role="alert"><strong>No se pudo cargar usuarios.</strong> <span data-error-message></span><button class="btn btn-sm btn-outline-danger ms-2" type="button" data-retry>Reintentar</button></div>
-  <p class="visually-hidden" data-loading role="status" aria-live="polite">Cargando usuarios…</p>
-  <div class="rf-skeleton-grid" data-skeleton aria-hidden="true"><div class="rf-skeleton-card"></div><div class="rf-skeleton-card"></div></div>
-  <section data-empty hidden>{{ empty_state("Aún no hay usuarios", "Crea una cuenta para que tu equipo pueda ingresar.", "♙") }}</section>
-  <section class="rf-mobile-cards" data-mobile-list aria-label="Lista de usuarios"></section>
-  <section class="rf-card rf-table-card d-none d-lg-block"><div class="table-responsive"><table class="table align-middle rf-table mb-0"><thead><tr><th>Usuario</th><th>Correo electrónico</th><th>Roles</th><th>Estado</th><th><span class="visually-hidden">Acciones</span></th></tr></thead><tbody data-table-body></tbody></table></div>{{ pagination("Usuarios") }}</section>
-  <div class="modal fade" id="user-modal" tabindex="-1" aria-labelledby="user-modal-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down"><div class="modal-content rf-modal-content">
-    <form id="user-form" class="rf-validated-form" novalidate>
-      <div class="modal-header"><div><p class="rf-eyebrow rf-eyebrow--blue mb-1">EQUIPO</p><h2 class="modal-title fs-5" id="user-modal-title">Añadir usuario</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-      <div class="modal-body">
-        <input type="hidden" name="id">
-        <div class="mb-3"><label class="form-label" for="user-name">Nombre completo</label><input id="user-name" name="nombre" class="form-control" autocomplete="name" required><div class="invalid-feedback">Ingresa el nombre completo.</div></div>
-        <div class="mb-3"><label class="form-label" for="user-email">Correo electrónico</label><input id="user-email" name="email" class="form-control" type="email" autocomplete="email" inputmode="email" required><div class="invalid-feedback">Ingresa un correo válido.</div></div>
-        <div class="mb-3"><label class="form-label" for="user-password">Contraseña inicial</label><input id="user-password" name="password" class="form-control" type="password" minlength="12" autocomplete="new-password" required><div class="form-text" data-password-help>Mínimo 12 caracteres.</div><div class="invalid-feedback">Usa al menos 12 caracteres.</div></div>
-        <div class="form-check form-switch mb-3"><input class="form-check-input" id="user-active" name="activo" type="checkbox" checked><label class="form-check-label" for="user-active">Usuario activo</label></div>
-        <fieldset><legend class="form-label">Roles</legend><div class="form-check"><input class="form-check-input" id="role-operator" type="checkbox" name="roles" value="Operador" checked><label class="form-check-label" for="role-operator">Operador</label></div><div class="form-check"><input class="form-check-input" id="role-admin" type="checkbox" name="roles" value="Administrador"><label class="form-check-label" for="role-admin">Administrador</label></div><div class="form-check"><input class="form-check-input" id="role-driver" type="checkbox" name="roles" value="Chofer"><label class="form-check-label" for="role-driver">Chofer</label></div></fieldset>
-        <div class="alert alert-danger mt-3 d-none" data-form-error role="alert"></div>
-      </div>
-      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary" data-submit-label="Creando…">Crear usuario</button></div>
-    </form>
-  </div></div></div>
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/users-extra.css') }}">
 {% endblock %}
-{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin-users.js') }}"></script>{% endblock %}
+{% block content %}
+<div class="rf-page-heading">
+  <div>
+    <p class="rf-eyebrow rf-eyebrow--blue">ADMINISTRACIÓN</p>
+    <h1>Usuarios</h1>
+    <p class="rf-text-muted">Gestiona accesos y permisos de las personas de tu empresa.</p>
+  </div><button class="btn btn-primary rf-mobile-action" type="button" data-bs-toggle="modal"
+    data-bs-target="#user-modal"> <i class="bi bi-person-add" aria-hiden="true"></i> Añadir usuario</button>
+</div>
+<section class="rf-card rf-toolbar">
+  <div class="rf-search-wrap"> <i class="bi bi-search" aria-hidden="true"></i><label class="visually-hidden"
+      for="user-search"> Buscar usuario</label><span aria-hidden="true"></span><input id="user-search"
+      class="form-control" type="search" placeholder="Buscar por nombre o correo"></div><button class="btn btn-light"
+    type="button" data-refresh>↻
+    Actualizar</button>
+</section>
+<div class="rf-feedback alert alert-danger d-none" data-error role="alert"><strong>No se pudo cargar usuarios.</strong>
+  <span data-error-message></span><button class="btn btn-sm btn-outline-danger ms-2" type="button"
+    data-retry>Reintentar</button>
+</div>
+<p class="visually-hidden" data-loading role="status" aria-live="polite">Cargando usuarios…</p>
+<div class="rf-skeleton-grid" data-skeleton aria-hidden="true">
+  <div class="rf-skeleton-card"></div>
+  <div class="rf-skeleton-card"></div>
+</div>
+<section data-empty hidden>{{ empty_state("Aún no hay usuarios", "Crea una cuenta para que tu equipo pueda ingresar.",
+  "♙") }}</section>
+<section class="rf-mobile-cards" data-mobile-list aria-label="Lista de usuarios"></section>
+<section class="rf-card rf-table-card d-none d-lg-block">
+  <div class="table-responsive">
+    <table class="table align-middle rf-table mb-0">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Correo electrónico</th>
+          <th>Roles</th>
+          <th>Estado</th>
+          <th><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody data-table-body></tbody>
+    </table>
+  </div>{{ pagination("Usuarios") }}
+</section>
+<div class="modal fade" id="user-modal" tabindex="-1" aria-labelledby="user-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+    <div class="modal-content rf-modal-content">
+      <form id="user-form" class="rf-validated-form" novalidate>
+        <div class="modal-header">
+          <div>
+            <p class="rf-eyebrow rf-eyebrow--blue mb-1">EQUIPO</p>
+            <h2 class="modal-title fs-5" id="user-modal-title">Añadir usuario</h2>
+          </div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="id">
+          <div class="mb-3"><label class="form-label" for="user-name">Nombre completo</label><input id="user-name"
+              name="nombre" class="form-control" autocomplete="name" required>
+            <div class="invalid-feedback">Ingresa el nombre completo.</div>
+          </div>
+          <div class="mb-3"><label class="form-label" for="user-email">Correo electrónico</label><input id="user-email"
+              name="email" class="form-control" type="email" autocomplete="email" inputmode="email" required>
+            <div class="invalid-feedback">Ingresa un correo válido.</div>
+          </div>
+          <div class="mb-3"><label class="form-label" for="user-password">Contraseña inicial</label><input
+              id="user-password" name="password" class="form-control" type="password" minlength="12"
+              autocomplete="new-password" required>
+            <div class="form-text" data-password-help>Mínimo 12 caracteres.</div>
+            <div class="invalid-feedback">Usa al menos 12 caracteres.</div>
+          </div>
+          <div class="form-check form-switch mb-3"><input class="form-check-input" id="user-active" name="activo"
+              type="checkbox" checked><label class="form-check-label" for="user-active">Usuario activo</label></div>
+          <fieldset>
+            <legend class="form-label">Roles</legend>
+            <div class="form-check"><input class="form-check-input" id="role-operator" type="checkbox" name="roles"
+                value="Operador" checked><label class="form-check-label" for="role-operator">Operador</label></div>
+            <div class="form-check"><input class="form-check-input" id="role-admin" type="checkbox" name="roles"
+                value="Administrador"><label class="form-check-label" for="role-admin">Administrador</label></div>
+            <div class="form-check"><input class="form-check-input" id="role-driver" type="checkbox" name="roles"
+                value="Chofer"><label class="form-check-label" for="role-driver">Chofer</label></div>
+          </fieldset>
+          <div class="alert alert-danger mt-3 d-none" data-form-error role="alert"></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light"
+            data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary"
+            data-submit-label="Creando…">Crear usuario</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/admin-users.js') }}"></script>{% endblock %}

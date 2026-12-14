@@ -8,6 +8,7 @@ class Empresa(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(150), nullable=False)
     nit = db.Column(db.String(30), unique=True)
+    nombre_base_agencia = db.Column(db.String(100))
     direccion_base_agencia = db.Column(db.String(250))
     base_latitud = db.Column(db.Numeric(10, 7))
     base_longitud = db.Column(db.Numeric(10, 7))

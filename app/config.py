@@ -1,4 +1,7 @@
+import math
 import os
+from collections.abc import Mapping
+from typing import Any
 
 from dotenv import load_dotenv
 
@@ -9,6 +12,7 @@ DEFAULT_JWT_SECRET_KEY = "local-development-jwt-secret-change-before-deploy"
 
 
 class BaseConfig:
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
     SECRET_KEY = os.getenv("SECRET_KEY", DEFAULT_SECRET_KEY)
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", DEFAULT_JWT_SECRET_KEY)
     SQLALCHEMY_DATABASE_URI = os.getenv(
@@ -16,6 +20,18 @@ class BaseConfig:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     OSRM_URL = os.getenv("OSRM_URL", "http://127.0.0.1:5001").rstrip("/")
+    NOMINATIM_USER_AGENT = (
+        os.getenv("NOMINATIM_USER_AGENT", "RutaFacil/1.0").strip() or "RutaFacil/1.0"
+    )
+    PICKUP_GEOFENCE_BOUNDS = (
+        float(os.getenv("PICKUP_LAT_MIN", "-16.65")),
+        float(os.getenv("PICKUP_LAT_MAX", "-16.35")),
+        float(os.getenv("PICKUP_LNG_MIN", "-68.30")),
+        float(os.getenv("PICKUP_LNG_MAX", "-68.00")),
+    )
+    PICKUP_GEOFENCE_WARNING_DEGREES = float(
+        os.getenv("PICKUP_GEOFENCE_WARNING_DEGREES", "0.01")
+    )
     CORS_ORIGINS = [
         origin.strip() for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()
     ]
@@ -59,3 +75,17 @@ class ProductionConfig(BaseConfig):
             )
         if "*" in cls.CORS_ORIGINS:
             raise RuntimeError("CORS_ORIGINS debe restringirse en producción")
+
+
+def validate_pickup_geofence(config: Mapping[str, Any]) -> None:
+    bounds = config["PICKUP_GEOFENCE_BOUNDS"]
+    lat_min, lat_max, lng_min, lng_max = bounds
+    valid = (
+        all(math.isfinite(value) for value in bounds)
+        and -90 <= lat_min < lat_max <= 90
+        and -180 <= lng_min < lng_max <= 180
+        and math.isfinite(config["PICKUP_GEOFENCE_WARNING_DEGREES"])
+        and config["PICKUP_GEOFENCE_WARNING_DEGREES"] >= 0
+    )
+    if not valid:
+        raise RuntimeError("La geocerca de recojos está mal configurada")

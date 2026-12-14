@@ -7,7 +7,15 @@ const loading = document.querySelector("[data-loading]");
 function alertRow(record, name) {
   const row = makeElement("article", "rf-alert-row");
   const expired = record.estado === "Vencido";
-  row.append(makeElement("span", `rf-alert-mark${expired ? " is-danger" : ""}`, expired ? "!" : "◷"));
+
+  const mainIcon = makeElement("i", "bi bi-person-vcard rf-alert-mark");
+  const statusIcon = makeElement(
+    "i",
+    `bi ${expired ? "bi-exclamation-circle-fill text-danger" : "bi-clock-history text-warning"}`
+  );
+
+  row.append(mainIcon, statusIcon);
+
   const copy = makeElement("div");
   copy.append(
     makeElement("strong", "", `${record.tipo} · ${name}`),
@@ -16,6 +24,19 @@ function alertRow(record, name) {
   row.append(copy);
   return row;
 }
+
+// function alertRow(record, name) {
+//   const row = makeElement("article", "rf-alert-row");
+//   const expired = record.estado === "Vencido";
+//   row.append(makeElement("i", `bi bi-person-vcard rf-alert-mark${expired ? " is-danger" : ""}`, expired ? "!" : "◷"));
+//   const copy = makeElement("div");
+//   copy.append(
+//     makeElement("strong", "", `${record.tipo} · ${name}`),
+//     makeElement("small", "", `${expired ? "Vencido" : "Vence"} ${record.vence}`),
+//   );
+//   row.append(copy);
+//   return row;
+// }
 
 async function load() {
   loading.hidden = false;
