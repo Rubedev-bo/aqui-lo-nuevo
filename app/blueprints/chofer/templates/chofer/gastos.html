@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Gastos en Ruta — RutaFácil{% endblock %}
+
+{% block extra_head %}
+<style>
+  .rf-touch-btn {
+    min-height: 56px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+  }
+  .rf-touch-input {
+    min-height: 52px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="rf-page-heading">
+    <div>
+      <p class="rf-eyebrow rf-eyebrow--blue">SECCIÓN CHOFER · RF-06 / RN-06</p>
+      <h1 class="h3 mb-1">Gastos en Ruta</h1>
+      <p class="rf-text-muted mb-0">Registro de gastos operativos con soporte offline e idempotencia.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span id="estado-conexion" class="badge bg-success px-3 py-2">Online</span>
+      <span class="badge bg-secondary px-3 py-2">Pendientes: <strong id="contador-pendientes">0</strong></span>
+      <button type="button" id="btn-sincronizar" class="btn btn-outline-secondary btn-sm">Sincronizar ahora</button>
+    </div>
+  </div>
+
+  <div class="rf-card rf-panel-card">
+    <form id="form-gasto" class="row g-3" novalidate>
+      <div class="col-md-4">
+        <label for="servicio-id" class="form-label">ID Servicio</label>
+        <input id="servicio-id" type="number" min="1" class="form-control rf-touch-input" value="1" required>
+      </div>
+
+      <div class="col-md-4">
+        <label for="tipo-gasto" class="form-label">Categoría</label>
+        <select id="tipo-gasto" class="form-select rf-touch-input" required>
+          <option value="Combustible">Combustible</option>
+          <option value="Peajes">Peajes</option>
+          <option value="Viáticos">Viáticos</option>
+          <option value="Otros">Otros</option>
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label for="monto-gasto" class="form-label">Monto (Bs)</label>
+        <input id="monto-gasto" type="number" step="0.01" min="0.01" class="form-control rf-touch-input" required>
+      </div>
+
+      <div class="col-md-6">
+        <label for="foto-camara" class="form-label">Cámara / Archivo de comprobante</label>
+        <input id="foto-camara" type="file" accept="image/*" capture="environment" class="form-control rf-touch-input">
+        <div id="aviso-foto" class="form-text text-danger d-none">
+          Fotografía obligatoria para gastos mayores a Bs 50.00.
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <label for="foto-url" class="form-label">URL o referencia de comprobante (opcional)</label>
+        <input id="foto-url" type="text" class="form-control rf-touch-input" placeholder="Ej. /static/comprobantes/recibo1.jpg">
+      </div>
+
+      <div class="col-md-8">
+        <label for="observacion-gasto" class="form-label">Observación</label>
+        <input id="observacion-gasto" type="text" class="form-control rf-touch-input" placeholder="Detalle del gasto o tramo">
+      </div>
+
+      <div class="col-md-4">
+        <label for="idempotency-key" class="form-label">Clave de idempotencia (UUID v4)</label>
+        <input id="idempotency-key" type="text" class="form-control rf-touch-input rf-idempotency-key" readonly>
+      </div>
+
+      <div class="col-12 d-flex flex-wrap gap-2 pt-1">
+        <button type="submit" id="btn-registrar-gasto" class="btn btn-primary rf-touch-btn flex-grow-1">
+          <i class="bi bi-check-circle" aria-hidden="true"></i> Agregar Gasto
+        </button>
+        <button type="button" id="btn-nueva-clave" class="btn btn-outline-secondary rf-touch-btn">
+          Nueva clave
+        </button>
+      </div>
+    </form>
+
+    <div id="mensaje-gasto" class="alert d-none mt-3 mb-0" role="alert"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gastos.js') }}" defer></script>
+{% endblock %}

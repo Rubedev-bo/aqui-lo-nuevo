@@ -45,6 +45,14 @@ El contenedor ejecuta Gunicorn con un usuario sin privilegios. En Docker, OSRM a
 
 Los valores de respaldo de Compose son solo para desarrollo local; define secretos únicos mediante `.env` antes de compartir el entorno o desplegarlo.
 
+## Preparar una demo gratuita en Render
+
+El Blueprint `render.yaml` crea un servicio web Docker y una base PostgreSQL gratuita en la región Ohio. En Render, crea un Blueprint y conecta el repositorio y la rama `main`; no hace falta crear los recursos por separado. El contenedor ejecuta `render_bootstrap.py` al arrancar: aplica `schema.sql`, ejecuta las migraciones con el propietario de la base y después inicia Gunicorn con el rol restringido `rutafacil_app`. El esquema se puede volver a aplicar sin borrar las filas de la base.
+
+Render genera `SECRET_KEY`, `JWT_SECRET_KEY` y la contraseña de `rutafacil_app`; no guardes esos valores en el repositorio. El Blueprint solicita `OSRM_URL`: debe ser la URL base completa de un servidor OSRM accesible públicamente. El valor `rutafacildemo` no es una URL válida. Hasta configurar OSRM, Render comprueba `/login` para permitir que la interfaz arranque, pero `/health`, `/ready` y el cálculo de rutas seguirán reportando que OSRM no está disponible. Ajusta también `NOMINATIM_USER_AGENT` con un identificador de aplicación y un contacto operativo antes de un uso público.
+
+Esta configuración es solo para una demo: los servicios web gratuitos se suspenden tras 15 minutos sin tráfico y tardan alrededor de un minuto en reactivarse; el sistema de archivos es efímero y PostgreSQL gratuito expira a los 30 días. No uses este plan para producción ni guardes datos importantes sin copias de seguridad.
+
 ## Ejecutar Flask localmente en Windows
 
 Inicia PostgreSQL y aplica el esquema como se indicó arriba. Después, desde esta carpeta:
@@ -198,6 +206,23 @@ flask --app run.py create-admin
 El comando solicita nombre de empresa, coordenadas de la agencia, nombre y correo del administrador; solicita la contraseña sin mostrarla. Después inicia sesión con `empresa_id` y las credenciales creadas. No hay credenciales de administrador predeterminadas.
 
 El login se realiza con `POST /api/auth/login` y JSON con `empresa_id`, `email` y `password`.
+
+### Cargar datos de demostración
+
+Para poblar una empresa demo sin borrar datos existentes, ejecuta `seed_demo.sql` conectado a la base local con el usuario de aplicación configurado en `DATABASE_URL`:
+
+```powershell
+psql -h localhost -U rutafacil_app -d rutafacil -v ON_ERROR_STOP=1 -f .\seed_demo.sql
+```
+
+Si tu usuario de aplicación tiene otro nombre, reemplaza `rutafacil_app`. El script es repetible y crea usuarios, flota, solicitudes, servicios, gastos, reportes y registros relacionados en la empresa `RutaFácil Demo`. Al final muestra el `empresa_id` y conteos de verificación.
+
+Credenciales locales de demostración (no usar en producción):
+
+- Administrador: `admin.demo@rutafacil.test`
+- Operador: `operador.demo@rutafacil.test`
+- Chofer: `chofer.demo@rutafacil.test`
+- Contraseña para los tres: `Demo123!`
 
 ## Estado y seguridad
 

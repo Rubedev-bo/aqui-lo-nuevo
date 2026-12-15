@@ -59,6 +59,7 @@ def create_app(config_name=None):
     from app.blueprints.auth.routes import bp as auth_bp
     from app.blueprints.auth.routes import pages_bp as auth_pages_bp
     from app.blueprints.chofer.routes import bp as chofer_bp
+    from app.blueprints.chofer.routes import pages_bp as chofer_pages_bp
     from app.blueprints.flota.routes import bp as flota_bp
     from app.blueprints.flota.routes import pages_bp as flota_pages_bp
     from app.blueprints.operaciones.routes import bp as operaciones_bp
@@ -87,6 +88,7 @@ def create_app(config_name=None):
     app.register_blueprint(flota_pages_bp)
     app.register_blueprint(admin_pages_bp)
     app.register_blueprint(operaciones_pages_bp)
+    app.register_blueprint(chofer_pages_bp)
 
     @app.context_processor
     def inject_web_context():
@@ -98,8 +100,8 @@ def create_app(config_name=None):
         }
 
     def jwt_error_response(message, status):
-        if request.path == "/login":
-            response = make_response(redirect(url_for("auth_pages.login_page")))
+        if request.path == "/login" and request.method == "GET":
+            response = make_response(render_template("auth/login.html"))
             unset_jwt_cookies(response)
             return response
         if request.path.startswith(("/admin", "/flota", "/logout")):

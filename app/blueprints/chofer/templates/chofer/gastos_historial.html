@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Historial de Gastos — RutaFácil{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="rf-page-heading">
+    <div>
+      <p class="rf-eyebrow rf-eyebrow--blue">SECCIÓN CHOFER · RF-06 / RN-06</p>
+      <h1 class="h3 mb-1">Historial de Gastos en Ruta</h1>
+      <p class="rf-text-muted mb-0">Consulta ordenada de gastos registrados, comprobantes y estado de sincronización por servicio.</p>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="input-group input-group-sm" style="width: auto;">
+        <span class="input-group-text">Servicio #</span>
+        <input id="hist-servicio-id" type="number" min="1" class="form-control" style="width: 5.5rem;" value="1">
+      </div>
+      <button type="button" id="btn-hist-buscar" class="btn btn-primary btn-sm">
+        <i class="bi bi-search" aria-hidden="true"></i> Consultar
+      </button>
+      <span class="badge bg-success px-3 py-2">
+        Total: <strong id="hist-total-bs">Bs 0.00</strong>
+      </span>
+    </div>
+  </div>
+
+  <div class="rf-card rf-table-card">
+    <div class="rf-panel-card pb-2">
+      <div class="rf-section-heading mb-0">
+        <div>
+          <p class="rf-eyebrow">DETALLE POR SERVICIO</p>
+          <h2 class="h6 mb-0">Gastos Registrados</h2>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table rf-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Categoría</th>
+            <th class="text-end">Monto (Bs)</th>
+            <th>Estado</th>
+            <th>Comprobante</th>
+            <th>Clave Idempotencia</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-historial-gastos">
+          <tr>
+            <td colspan="6" class="text-center rf-text-muted py-4">Cargando gastos...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gastos_historial.js') }}" defer></script>
+{% endblock %}

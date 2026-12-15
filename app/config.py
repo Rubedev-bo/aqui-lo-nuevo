@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
 
 load_dotenv()
 
@@ -11,13 +12,34 @@ DEFAULT_SECRET_KEY = "local-development-flask-secret-change-before-deploy"
 DEFAULT_JWT_SECRET_KEY = "local-development-jwt-secret-change-before-deploy"
 
 
+def database_url_from_env(env: Mapping[str, str] | None = None) -> str:
+    values = os.environ if env is None else env
+    raw_url = values.get(
+        "DATABASE_URL", "postgresql+psycopg://rutafacil:rutafacil@localhost:5432/rutafacil"
+    )
+    url = make_url(raw_url)
+    if url.get_backend_name() == "postgresql":
+        url = url.set(drivername="postgresql+psycopg")
+
+    runtime_role = values.get("DATABASE_RUNTIME_ROLE")
+    if runtime_role:
+        if runtime_role != "rutafacil_app":
+            raise RuntimeError("DATABASE_RUNTIME_ROLE debe ser rutafacil_app")
+        if url.get_backend_name() != "postgresql":
+            raise RuntimeError("DATABASE_RUNTIME_ROLE requiere una base de datos PostgreSQL")
+        runtime_password = values.get("APP_DB_PASSWORD", "")
+        if len(runtime_password) < 32:
+            raise RuntimeError("APP_DB_PASSWORD debe tener al menos 32 caracteres en Render")
+        url = url.set(username=runtime_role, password=runtime_password)
+
+    return url.render_as_string(hide_password=False)
+
+
 class BaseConfig:
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
     SECRET_KEY = os.getenv("SECRET_KEY", DEFAULT_SECRET_KEY)
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", DEFAULT_JWT_SECRET_KEY)
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL", "postgresql+psycopg://rutafacil:rutafacil@localhost:5432/rutafacil"
-    )
+    SQLALCHEMY_DATABASE_URI = database_url_from_env()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     OSRM_URL = os.getenv("OSRM_URL", "http://127.0.0.1:5001").rstrip("/")
     NOMINATIM_USER_AGENT = (

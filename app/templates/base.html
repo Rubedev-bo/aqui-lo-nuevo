@@ -82,9 +82,17 @@
       <a class="rf-nav-link {{ 'is-active' if active_page == 'documents' else '' }}"
         href="{{ url_for('flota_pages.documentos_page') }}"><i class="bi bi-calendar-x" aria-hidden="true"></i>
         Vencimientos</a>
+      <a class="rf-nav-link {{ 'is-active' if active_page == 'liquidations' else '' }}"
+        href="{{ url_for('operaciones_pages.liquidaciones_page') }}"><i class="bi bi-calculator" aria-hidden="true"></i>
+        Liquidaciones</a>
       {% endif %}
-      {% if 'Chofer' in web_roles %}
+      {% if 'Chofer' in web_roles or 'Administrador' in web_roles %}
+      <a class="rf-nav-link {{ 'is-active' if active_page == 'gastos' else '' }}"
+        href="{{ url_for('chofer_pages.gastos_page') }}"><i class="bi bi-receipt" aria-hidden="true"></i>
+        Gastos en ruta</a>
+      {% if 'Chofer' in web_roles and 'Administrador' not in web_roles %}
       <a class="rf-nav-link" href="{{ url_for('static', filename='index.html') }}"><span aria-hidden="true">⌂</span> Portal del chofer</a>
+      {% endif %}
       {% endif %}
       <div class="rf-sidebar-footer">
         <!-- <span class="rf-online-dot" aria-hidden="true"></span> -->
@@ -140,6 +148,14 @@
     <a class="{{ 'is-active' if active_page == 'documents' else '' }}"
       href="{{ url_for('flota_pages.documentos_page') }}"><i class="bi bi-bell"
         aria-hidden="true"></i><small>Alertas</small></a>
+    <a class="{{ 'is-active' if active_page == 'liquidations' else '' }}"
+      href="{{ url_for('operaciones_pages.liquidaciones_page') }}"><i class="bi bi-calculator"
+        aria-hidden="true"></i><small>Liquidar</small></a>
+    {% endif %}
+    {% if 'Chofer' in web_roles or 'Administrador' in web_roles %}
+    <a class="{{ 'is-active' if active_page == 'gastos' else '' }}"
+      href="{{ url_for('chofer_pages.gastos_page') }}"><i class="bi bi-receipt"
+        aria-hidden="true"></i><small>Gastos</small></a>
     {% endif %}
   </nav>
   {% endif %}

@@ -49,6 +49,29 @@ class WebFrontendTests(unittest.TestCase):
         self.assertEqual(response.headers["Location"], "/login")
         self.assertEqual(removed_menu.status_code, 404)
 
+    def test_expired_cookie_does_not_block_public_routes_or_loop_login(self):
+        expired = create_access_token(
+            identity="1",
+            expires_delta=timedelta(seconds=-10),
+            additional_claims={"empresa_id": self.company_id, "roles": ["Administrador"]},
+        )
+        self.client.set_cookie("access_token_cookie", expired)
+
+        home = self.client.get("/", follow_redirects=False)
+        favicon = self.client.get("/favicon.ico")
+        login = self.client.get("/login", follow_redirects=False)
+
+        self.assertEqual(home.status_code, 302)
+        self.assertEqual(home.headers["Location"], "/login")
+        self.assertEqual(favicon.status_code, 404)
+        self.assertEqual(login.status_code, 200)
+        self.assertTrue(
+            any(
+                cookie.startswith("access_token_cookie=;")
+                for cookie in login.headers.getlist("Set-Cookie")
+            )
+        )
+
     def tearDown(self):
         db.session.remove()
         db.drop_all()

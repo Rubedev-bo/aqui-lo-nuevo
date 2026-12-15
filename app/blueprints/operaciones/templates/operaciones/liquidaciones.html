@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Liquidaciones — RutaFácil{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="rf-page-heading">
+    <div>
+      <p class="rf-eyebrow rf-eyebrow--blue">SECCIÓN OPERACIONES · RF-07 / RN-03</p>
+      <h1 class="h3 mb-1">Liquidación del Servicio</h1>
+      <p class="rf-text-muted mb-0">Concilia los costos estimados y gastos en ruta antes de cerrar el servicio.</p>
+    </div>
+  </div>
+
+  <div class="rf-card rf-panel-card mb-3">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label for="liq-servicio-id" class="form-label">ID Servicio</label>
+        <input id="liq-servicio-id" type="number" min="1" class="form-control" value="1">
+      </div>
+      <div class="col-md-5">
+        <label for="liq-motivo" class="form-label">Motivo de ajuste (si aplica)</label>
+        <input id="liq-motivo" type="text" class="form-control" placeholder="Opcional si es primer cierre">
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button id="btn-conciliar" type="button" class="btn btn-primary">Conciliar</button>
+        <button id="btn-cerrar" type="button" class="btn btn-success" disabled>Aprobar y Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rf-card rf-table-card">
+    <div class="rf-panel-card">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><strong>Liquidación ID:</strong> <span id="liq-id">—</span></div>
+        <div><strong>Estado:</strong> <span id="liq-estado" class="badge bg-secondary">Pendiente</span></div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table rf-table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Concepto</th>
+              <th class="text-end">Monto Total (Bs)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Monto Total Conciliado</td>
+              <td id="liq-total" class="text-end fw-semibold">Bs 0.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="liq-mensaje" class="alert d-none mt-3 mb-0" role="alert"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/liquidaciones.js') }}" defer></script>
+{% endblock %}

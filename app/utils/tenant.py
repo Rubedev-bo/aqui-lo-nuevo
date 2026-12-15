@@ -87,7 +87,7 @@ def tenant_middleware(app):
     @app.before_request
     def establish_authenticated_tenant():
         is_public_page = (
-            request.path in {"/", "/health", "/ready"}
+            request.path in {"/", "/health", "/ready", "/favicon.ico"}
             or request.path.startswith("/static/")
             or (request.path == "/login" and request.method == "GET")
         )
@@ -103,6 +103,8 @@ def tenant_middleware(app):
                 return {
                     "error": "No se pudo validar la configuración de seguridad de PostgreSQL"
                 }, 503
+        if is_public_page:
+            return
         if request.method == "POST" and request.endpoint in {
             "auth.login",
             "auth_pages.login_page",

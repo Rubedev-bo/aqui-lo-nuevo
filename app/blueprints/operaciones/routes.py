@@ -49,6 +49,12 @@ def solicitudes_page():
     return render_template("operaciones/solicitudes.html", active_page="requests")
 
 
+@pages_bp.get("/operaciones/liquidaciones")
+@page_required("Administrador", "Operador")
+def liquidaciones_page():
+    return render_template("operaciones/liquidaciones.html", active_page="liquidations")
+
+
 def _route_points(data):
     if not isinstance(data, dict) or data.get("mode") not in {"tramos", "paradas"}:
         raise ValueError("Selecciona un modo de ruta válido")
